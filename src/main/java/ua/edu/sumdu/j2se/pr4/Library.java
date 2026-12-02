@@ -1,0 +1,331 @@
+package ua.edu.sumdu.j2se.pr4;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Бібліотека - клас-контейнер, що володіє колекцією книг (агрегація).
+ * Фонд зберігається у списку {@code ArrayList<LibraryItem>}: кожна позиція містить книгу
+ * та кількість її примірників. Однакові книги (за {@link Book#equals(Object)}) не дублюються -
+ * під час повторного додавання збільшується кількість примірників наявної позиції.
+ */
+public class Library {
+
+    /** Максимальна кількість примірників однієї книги. */
+    public static final int MAX_QUANTITY = 100000;
+    /** Назва бібліотеки за замовчуванням (якщо у файлі її не задано). */
+    public static final String DEFAULT_NAME = "Бібліотека";
+    /** Адреса бібліотеки за замовчуванням (якщо у файлі її не задано). */
+    public static final String DEFAULT_ADDRESS = "адресу не вказано";
+
+    private String name;
+    private String address;
+    private final ArrayList<LibraryItem> items = new ArrayList<>();
+
+    /**
+     * Створює порожню бібліотеку.
+     *
+     * @param name назва бібліотеки (не порожня)
+     * @param address адреса бібліотеки (не порожня)
+     * @throws IllegalArgumentException якщо назва або адреса порожні
+     */
+    public Library(String name, String address) {
+        setName(name);
+        setAddress(address);
+    }
+
+    /**
+     * Створює порожню бібліотеку з назвою та адресою за замовчуванням.
+     *
+     * @return нова порожня бібліотека
+     */
+    public static Library createDefault() {
+        return new Library(DEFAULT_NAME, DEFAULT_ADDRESS);
+    }
+
+    /**
+     * Повертає назву бібліотеки.
+     *
+     * @return назва
+     */
+    public String getName() {
+        return name;
+    }
+
+    /**
+     * Встановлює назву бібліотеки.
+     *
+     * @param name назва (не null і не порожня)
+     * @throws IllegalArgumentException якщо назва порожня
+     */
+    public void setName(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Назва бібліотеки не може бути порожньою!");
+        }
+        this.name = name.trim();
+    }
+
+    /**
+     * Повертає адресу бібліотеки.
+     *
+     * @return адреса
+     */
+    public String getAddress() {
+        return address;
+    }
+
+    /**
+     * Встановлює адресу бібліотеки.
+     *
+     * @param address адреса (не null і не порожня)
+     * @throws IllegalArgumentException якщо адреса порожня
+     */
+    public void setAddress(String address) {
+        if (address == null || address.trim().isEmpty()) {
+            throw new IllegalArgumentException("Адреса бібліотеки не може бути порожньою!");
+        }
+        this.address = address.trim();
+    }
+
+    /**
+     * Додає книгу до фонду. Якщо така сама книга вже є (порівняння через {@code equals}),
+     * збільшує кількість її примірників, інакше додає нову позицію в кінець списку.
+     *
+     * @param bk книга (не null)
+     * @param quantity кількість примірників, що додаються (більше 0)
+     * @return кількість примірників цієї книги після додавання
+     * @throws IllegalArgumentException якщо книга null, кількість не додатна
+     *                                  або загальна кількість перевищить {@link #MAX_QUANTITY}
+     */
+    public int addNewBook(Book bk, int quantity) {
+        if (bk == null) {
+            throw new IllegalArgumentException("Книга не може бути null!");
+        }
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Кількість примірників має бути більшою за 0!");
+        }
+        LibraryItem existing = findItem(bk);
+        int current = existing == null ? 0 : existing.getQuantity();
+        if (quantity > MAX_QUANTITY - current) {
+            throw new IllegalArgumentException("Кількість примірників однієї книги не може перевищувати "
+                    + MAX_QUANTITY + "!");
+        }
+        if (existing == null) {
+            items.add(new LibraryItem(bk, quantity));
+            return quantity;
+        }
+        existing.addQuantity(quantity);
+        return existing.getQuantity();
+    }
+
+    /**
+     * Шукає позицію фонду з такою самою книгою.
+     *
+     * @param bk книга
+     * @return позиція фонду або {@code null}, якщо такої книги немає
+     */
+    private LibraryItem findItem(Book bk) {
+        for (LibraryItem item : items) {
+            if (item.getBook().equals(bk)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Повертає кількість примірників заданої книги.
+     *
+     * @param bk книга
+     * @return кількість примірників (0, якщо книги немає в бібліотеці)
+     */
+    public int getQuantity(Book bk) {
+        LibraryItem item = findItem(bk);
+        return item == null ? 0 : item.getQuantity();
+    }
+
+    /**
+     * Повертає позиції фонду лише для читання: змінити колекцію ззовні неможливо,
+     * додавання виконується тільки через {@link #addNewBook(Book, int)}.
+     *
+     * @return незмінне подання списку позицій
+     */
+    public List<LibraryItem> getItems() {
+        return Collections.unmodifiableList(items);
+    }
+
+    /**
+     * Повертає кількість різних книг (позицій фонду).
+     *
+     * @return кількість позицій
+     */
+    public int size() {
+        return items.size();
+    }
+
+    /**
+     * Перевіряє, чи порожній фонд.
+     *
+     * @return {@code true}, якщо в бібліотеці немає жодної книги
+     */
+    public boolean isEmpty() {
+        return items.isEmpty();
+    }
+
+    /**
+     * Повертає загальну кількість примірників усіх книг.
+     *
+     * @return сума кількостей усіх позицій
+     */
+    public int getTotalCopies() {
+        int total = 0;
+        for (LibraryItem item : items) {
+            total += item.getQuantity();
+        }
+        return total;
+    }
+
+    /**
+     * Підраховує кількість примірників за видами книг (поліморфний виклик {@code getType()}).
+     * Значення зберігаються в обгортках {@link Integer} (автоупакування).
+     *
+     * @return мапа «вид книги - кількість примірників» у порядку першої появи виду
+     */
+    public Map<String, Integer> countCopiesByType() {
+        Map<String, Integer> result = new LinkedHashMap<>();
+        for (LibraryItem item : items) {
+            String type = item.getBook().getType();
+            Integer current = result.get(type);
+            result.put(type, current == null ? item.getQuantity() : current + item.getQuantity());
+        }
+        return result;
+    }
+
+    /**
+     * Перевіряє, чи містить текст заданий фрагмент без урахування регістру та крайніх пробілів.
+     *
+     * @param text текст, у якому шукаємо
+     * @param fragment фрагмент для пошуку
+     * @return {@code true}, якщо фрагмент входить у текст
+     */
+    private static boolean containsIgnoreCase(String text, String fragment) {
+        return text.toLowerCase(Locale.ROOT).contains(fragment.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Шукає книги, назва яких містить заданий фрагмент (без урахування регістру).
+     * Фонд не змінюється: знайдені позиції додаються до нового списку.
+     *
+     * @param fragment фрагмент назви
+     * @return список знайдених позицій (порожній, якщо збігів немає)
+     */
+    public List<LibraryItem> searchByTitle(String fragment) {
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items) {
+            if (containsIgnoreCase(item.getBook().getTitle(), fragment)) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги, ім'я автора яких містить заданий фрагмент (без урахування регістру).
+     *
+     * @param fragment фрагмент імені автора
+     * @return список знайдених позицій (порожній, якщо збігів немає)
+     */
+    public List<LibraryItem> searchByAuthor(String fragment) {
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items) {
+            if (containsIgnoreCase(item.getBook().getAuthor(), fragment)) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги, видані в заданому діапазоні років (межі включно).
+     *
+     * @param fromYear початковий рік
+     * @param toYear кінцевий рік
+     * @return список знайдених позицій (порожній, якщо збігів немає)
+     */
+    public List<LibraryItem> searchByYearRange(int fromYear, int toYear) {
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items) {
+            int year = item.getBook().getYear();
+            if (year >= fromYear && year <= toYear) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги, ціна яких потрапляє в заданий діапазон (межі включно).
+     *
+     * @param minPrice мінімальна ціна
+     * @param maxPrice максимальна ціна
+     * @return список знайдених позицій (порожній, якщо збігів немає)
+     */
+    public List<LibraryItem> searchByPriceRange(double minPrice, double maxPrice) {
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items) {
+            double price = item.getBook().getPrice();
+            if (price >= minPrice && price <= maxPrice) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги заданого жанру.
+     *
+     * @param genre жанр
+     * @return список знайдених позицій (порожній, якщо збігів немає)
+     */
+    public List<LibraryItem> searchByGenre(Genre genre) {
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items) {
+            if (item.getBook().getGenre() == genre) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги заданого класу ієрархії з урахуванням успадкування:
+     * пошук за {@link PaperBook} знаходить також {@link Textbook}, а за {@link Book} - усі книги.
+     *
+     * @param type клас, об'єкти якого шукаємо
+     * @return список знайдених позицій (порожній, якщо збігів немає)
+     */
+    public List<LibraryItem> searchByType(Class<? extends Book> type) {
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items) {
+            if (type.isInstance(item.getBook())) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Повертає коротку інформацію про бібліотеку.
+     *
+     * @return назва, адреса та обсяг фонду
+     */
+    @Override
+    public String toString() {
+        return String.format("Library{name='%s', address='%s', books=%d, copies=%d}",
+                name, address, size(), getTotalCopies());
+    }
+}

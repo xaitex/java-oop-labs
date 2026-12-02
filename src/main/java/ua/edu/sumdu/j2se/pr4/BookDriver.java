@@ -6,20 +6,20 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /**
- * Драйвер-клас із консольним меню для роботи зі спільним списком книг.
+ * Драйвер-клас із консольним меню для роботи з бібліотекою.
  * Ієрархія: {@link Book} -> {@link EBook}, {@link PaperBook}, {@link AudioBook};
  * {@link PaperBook} -> {@link Textbook}.
- * Об'єкти всіх типів зберігаються в одному списку {@code ArrayList<Book>}.
- * Під час запуску колекція заповнюється даними з файлу (input.txt або input.json),
- * а під час завершення роботи її актуальний вміст записується назад у той самий файл.
+ * Книги всіх видів зберігаються в класі-контейнері {@link Library} (агрегація),
+ * який містить список {@code ArrayList<LibraryItem>} з кількістю примірників кожної книги.
+ * Під час запуску бібліотека заповнюється даними з файлу (input.txt або input.json)
+ * через метод {@link Library#addNewBook(Book, int)}, а під час завершення роботи
+ * її актуальний стан записується назад у той самий файл.
  */
 public class BookDriver {
 
@@ -44,18 +44,18 @@ public class BookDriver {
         scanner.useLocale(Locale.US);
         printHeader();
 
-        ArrayList<Book> books = new ArrayList<>();
         try {
             BookStorage storage = chooseStorage(scanner);
-            boolean fileHadProblems = loadBooks(storage, books);
+            LoadResult loaded = loadLibrary(storage);
+            Library library = loaded.library();
             try {
-                runMenu(scanner, books);
+                runMenu(scanner, library);
             } catch (NoSuchElementException e) {
-                System.out.println("\nВведення завершено — завершення роботи програми...");
+                System.out.println("\nВведення завершено - завершення роботи програми...");
             }
-            saveBooks(storage, books, fileHadProblems);
+            saveLibrary(storage, library, loaded.hasErrors());
         } catch (NoSuchElementException e) {
-            System.out.println("\nВведення завершено до вибору файлу — програму зупинено без змін у файлах.");
+            System.out.println("\nВведення завершено до вибору файлу - програму зупинено без змін у файлах.");
         }
         scanner.close();
     }
@@ -64,29 +64,29 @@ public class BookDriver {
      * Головний цикл консольного меню.
      *
      * @param scanner джерело введення
-     * @param books колекція книг
+     * @param library бібліотека
      * @throws NoSuchElementException якщо введення закінчилося (кінець потоку)
      */
-    private static void runMenu(Scanner scanner, List<Book> books) {
+    private static void runMenu(Scanner scanner, Library library) {
         boolean running = true;
         while (running) {
             System.out.println("\n=== ГОЛОВНЕ МЕНЮ ===");
-            System.out.println("1. Пошук об'єкта");
-            System.out.println("2. Створити новий об'єкт");
-            System.out.println("3. Вивести інформацію про всі об'єкти");
+            System.out.println("1. Пошук книги");
+            System.out.println("2. Додати книгу до бібліотеки");
+            System.out.println("3. Вивести інформацію про бібліотеку та всі книги");
             System.out.println("4. Завершити роботу програми (зі збереженням у файл)");
             System.out.print("Ваш вибір: ");
             String choice = scanner.nextLine().trim();
 
             switch (choice) {
                 case "1":
-                    searchMenu(scanner, books);
+                    searchMenu(scanner, library);
                     break;
                 case "2":
-                    createObjectMenu(scanner, books);
+                    addBookMenu(scanner, library);
                     break;
                 case "3":
-                    printAllBooks(books);
+                    printAllBooks(library);
                     break;
                 case "4":
                     System.out.println("Завершення роботи програми...");
@@ -101,20 +101,20 @@ public class BookDriver {
     /**
      * Підменю пошуку: користувач обирає критерій пошуку або повертається до головного меню.
      * Після кожного пошуку підменю показується знову, щоб можна було виконати кілька пошуків поспіль.
-     * Пошук не змінює колекцію: методи пошуку лише читають її та повертають новий список результатів.
+     * Пошук виконують методи класу {@link Library}, які лише читають фонд і повертають новий список.
      *
      * @param scanner джерело введення
-     * @param books колекція книг
+     * @param library бібліотека
      */
-    private static void searchMenu(Scanner scanner, List<Book> books) {
+    private static void searchMenu(Scanner scanner, Library library) {
         while (true) {
-            System.out.println("\n--- Пошук об'єкта ---");
+            System.out.println("\n--- Пошук книги ---");
             System.out.println("1. За назвою (частина назви)");
             System.out.println("2. За автором (частина імені)");
             System.out.println("3. За роком видання (діапазон)");
             System.out.println("4. За ціною (діапазон)");
             System.out.println("5. За жанром");
-            System.out.println("6. За типом об'єкта");
+            System.out.println("6. За видом книги (типом об'єкта)");
             System.out.println("0. Повернутися до головного меню");
             System.out.print("Оберіть критерій пошуку: ");
             String choice = scanner.nextLine().trim();
@@ -125,34 +125,34 @@ public class BookDriver {
                     return;
                 case "1": {
                     String fragment = readNonEmptyString(scanner, "Введіть назву або її частину: ");
-                    printSearchResults(searchByTitle(books, fragment), "назва містить «" + fragment + "»");
+                    printSearchResults(library.searchByTitle(fragment), "назва містить «" + fragment + "»");
                     break;
                 }
                 case "2": {
                     String fragment = readNonEmptyString(scanner, "Введіть ім'я автора або його частину: ");
-                    printSearchResults(searchByAuthor(books, fragment), "автор містить «" + fragment + "»");
+                    printSearchResults(library.searchByAuthor(fragment), "автор містить «" + fragment + "»");
                     break;
                 }
                 case "3": {
                     int[] range = readIntRange(scanner, "рік видання");
-                    printSearchResults(searchByYearRange(books, range[0], range[1]),
+                    printSearchResults(library.searchByYearRange(range[0], range[1]),
                             "рік видання від " + range[0] + " до " + range[1]);
                     break;
                 }
                 case "4": {
                     double[] range = readDoubleRange(scanner, "ціна");
-                    printSearchResults(searchByPriceRange(books, range[0], range[1]),
+                    printSearchResults(library.searchByPriceRange(range[0], range[1]),
                             String.format("ціна від %.2f до %.2f грн", range[0], range[1]));
                     break;
                 }
                 case "5": {
                     Genre genre = readGenre(scanner);
-                    printSearchResults(searchByGenre(books, genre), "жанр «" + genre + "»");
+                    printSearchResults(library.searchByGenre(genre), "жанр «" + genre + "»");
                     break;
                 }
                 case "6": {
                     Class<? extends Book> type = readBookType(scanner);
-                    printSearchResults(searchByType(books, type), "тип " + type.getSimpleName());
+                    printSearchResults(library.searchByType(type), "тип " + type.getSimpleName());
                     break;
                 }
                 default:
@@ -164,12 +164,12 @@ public class BookDriver {
     /**
      * Виводить результати пошуку або повідомлення про їх відсутність.
      *
-     * @param found знайдені об'єкти
+     * @param found знайдені позиції фонду
      * @param criterion опис критерію пошуку для заголовка
      */
-    private static void printSearchResults(List<Book> found, String criterion) {
+    private static void printSearchResults(List<LibraryItem> found, String criterion) {
         if (found.isEmpty()) {
-            System.out.println("Жоден об'єкт не відповідає умовам пошуку (" + criterion + ").");
+            System.out.println("Жодна книга не відповідає умовам пошуку (" + criterion + ").");
             return;
         }
         System.out.println("=== Результати пошуку (" + criterion + "): знайдено " + found.size() + " ===");
@@ -241,8 +241,9 @@ public class BookDriver {
      */
     private static void printHeader() {
         System.out.println("==============================================");
-        System.out.println(" Практична робота №10 (Варіант 2)");
-        System.out.println(" Пошук у колекціях");
+        System.out.println(" Практична робота №11 (Варіант 2)");
+        System.out.println(" Колекції, агрегація, класи-обгортки");
+        System.out.println(" Library -> ArrayList<LibraryItem> (книга + кількість)");
         System.out.println(" Book -> EBook, PaperBook, AudioBook");
         System.out.println(" PaperBook -> Textbook");
         System.out.println(" Виконав: Бруяка Віталій, група ІН-42");
@@ -274,47 +275,51 @@ public class BookDriver {
     }
 
     /**
-     * Зчитує об'єкти з файлу й додає їх до колекції. Некоректні записи пропускаються з повідомленням.
-     * Якщо файлу немає, колекція залишається порожньою.
+     * Зчитує бібліотеку з файлу: дані бібліотеки та книги з кількістю примірників
+     * (книги додаються методом {@link Library#addNewBook(Book, int)}). Некоректні записи пропускаються
+     * з повідомленням. Якщо файлу немає або його не вдалося прочитати, створюється порожня бібліотека
+     * з назвою та адресою за замовчуванням.
      *
      * @param storage сховище
-     * @param books колекція, до якої додаються об'єкти
-     * @return {@code true}, якщо у файлі були помилки (тоді перед перезаписом буде зроблено резервну копію)
+     * @return бібліотека та повідомлення про помилки (якщо вони є, перед перезаписом буде зроблено резервну копію)
      */
-    private static boolean loadBooks(BookStorage storage, List<Book> books) {
+    private static LoadResult loadLibrary(BookStorage storage) {
         Path path = storage.getPath();
         if (!Files.exists(path)) {
-            System.out.println("Файл " + path + " не знайдено — колекція порожня."
+            System.out.println("Файл " + path + " не знайдено - бібліотека порожня."
                     + " Файл буде створено під час завершення роботи.");
-            return false;
+            return new LoadResult(Library.createDefault(), new ArrayList<>());
         }
+        List<String> fatal = new ArrayList<>();
         try {
             LoadResult result = storage.load();
             for (String error : result.errors()) {
                 System.out.println("  Попередження: " + error);
             }
-            books.addAll(result.books());
-            System.out.println("Зчитано з файлу " + path + ": " + result.books().size() + " об'єкт(ів)"
+            Library library = result.library();
+            System.out.println("Зчитано з файлу " + path + ": бібліотека «" + library.getName() + "», "
+                    + library.size() + " книг(и), " + library.getTotalCopies() + " примірник(ів)"
                     + (result.hasErrors() ? ", пропущено некоректних записів: " + result.errors().size() : "") + ".");
-            return result.hasErrors();
+            return result;
         } catch (IOException e) {
-            System.out.println("Помилка читання файлу " + path + ": " + e.getMessage() + ". Колекція порожня.");
-            return true;
+            System.out.println("Помилка читання файлу " + path + ": " + e.getMessage() + ". Бібліотека порожня.");
+            fatal.add(e.getMessage());
         } catch (IllegalArgumentException e) {
-            System.out.println("Файл " + path + " пошкоджено: " + e.getMessage() + ". Колекція порожня.");
-            return true;
+            System.out.println("Файл " + path + " пошкоджено: " + e.getMessage() + ". Бібліотека порожня.");
+            fatal.add(e.getMessage());
         }
+        return new LoadResult(Library.createDefault(), fatal);
     }
 
     /**
-     * Записує всю колекцію у файл під час завершення роботи. Якщо під час зчитування у файлі
+     * Записує бібліотеку у файл під час завершення роботи. Якщо під час зчитування у файлі
      * були помилки, спершу зберігає його оригінал як резервну копію {@code *.bak}, щоб не втратити дані.
      *
      * @param storage сховище
-     * @param books колекція книг
+     * @param library бібліотека
      * @param backupFirst чи робити резервну копію перед перезаписом
      */
-    private static void saveBooks(BookStorage storage, List<Book> books, boolean backupFirst) {
+    private static void saveLibrary(BookStorage storage, Library library, boolean backupFirst) {
         Path path = storage.getPath();
         try {
             if (backupFirst && Files.exists(path)) {
@@ -322,38 +327,40 @@ public class BookDriver {
                 Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
                 System.out.println("Оригінальний файл із помилками збережено як " + backup + ".");
             }
-            storage.save(books);
-            System.out.println("Збережено у файл " + path + ": " + books.size() + " об'єкт(ів).");
+            storage.save(library);
+            System.out.println("Збережено у файл " + path + ": " + library.size() + " книг(и), "
+                    + library.getTotalCopies() + " примірник(ів).");
         } catch (IOException e) {
             System.out.println("Помилка запису файлу " + path + ": " + e.getMessage());
         }
     }
 
     /**
-     * Підменю створення об'єкта: користувач обирає тип книги або повертається
-     * до головного меню без створення об'єкта.
+     * Підменю додавання книги: користувач обирає вид книги, вводить її дані та кількість примірників
+     * або повертається до головного меню без додавання. Книга додається методом
+     * {@link Library#addNewBook(Book, int)}: якщо така книга вже є, збільшується кількість примірників.
      *
      * @param scanner джерело введення
-     * @param books список, до якого додається створений об'єкт
+     * @param library бібліотека
      */
-    private static void createObjectMenu(Scanner scanner, List<Book> books) {
+    private static void addBookMenu(Scanner scanner, Library library) {
         while (true) {
-            System.out.println("\n--- Створення нового об'єкта ---");
+            System.out.println("\n--- Додавання книги до бібліотеки ---");
             System.out.println("1. Книга (Book)");
             System.out.println("2. Електронна книга (EBook)");
             System.out.println("3. Паперова книга (PaperBook)");
             System.out.println("4. Аудіокнига (AudioBook)");
             System.out.println("5. Підручник (Textbook)");
             System.out.println("0. Повернутися до головного меню");
-            System.out.print("Оберіть тип об'єкта: ");
+            System.out.print("Оберіть вид книги: ");
             String choice = scanner.nextLine().trim();
 
             if (choice.equals("0")) {
-                System.out.println("Повернення до головного меню без створення об'єкта.");
+                System.out.println("Повернення до головного меню без додавання книги.");
                 return;
             }
             if (!choice.matches("[1-5]")) {
-                System.out.println("Помилка: невідомий тип! Введіть число від 0 до 5.");
+                System.out.println("Помилка: невідомий вид! Введіть число від 0 до 5.");
                 continue;
             }
             try {
@@ -364,11 +371,17 @@ public class BookDriver {
                     case "4" -> createAudioBook(scanner);
                     default -> createTextbook(scanner);
                 };
-                books.add(book);
-                System.out.println("Успішно додано: " + book);
+                int quantity = readInt(scanner, "Введіть кількість примірників (1-" + Library.MAX_QUANTITY + "): ");
+                int total = library.addNewBook(book, quantity);
+                if (total == quantity) {
+                    System.out.println("Додано нову книгу: " + book + ", примірників: " + total);
+                } else {
+                    System.out.println("Така книга вже є в бібліотеці - кількість примірників збільшено на "
+                            + quantity + " (тепер " + total + ").");
+                }
             } catch (IllegalArgumentException e) {
                 System.out.println("Помилка валідації даних: " + e.getMessage());
-                System.out.println("Об'єкт не створено. Спробуйте ще раз через меню.");
+                System.out.println("Книгу не додано. Спробуйте ще раз через меню.");
             }
             return;
         }
@@ -468,155 +481,34 @@ public class BookDriver {
     }
 
     /**
-     * Виводить усі об'єкти списку через посилання на базовий тип {@link Book}.
-     * Для кожного об'єкта викликаються перевизначені методи {@code getType()} і {@code toString()}
-     * фактичного класу (поліморфізм). Наприкінці виводиться кількість об'єктів кожного типу.
+     * Виводить інформацію про бібліотеку та всі позиції її фонду.
+     * Для кожної книги викликаються перевизначені методи {@code getType()} і {@code toString()}
+     * фактичного класу (поліморфізм). Наприкінці виводиться кількість різних книг,
+     * загальна кількість примірників і кількість примірників за видами книг.
      *
-     * @param books список книг для виведення
+     * @param library бібліотека
      */
-    private static void printAllBooks(List<Book> books) {
-        System.out.println("\n=== Список об'єктів (" + books.size() + ") ===");
-        if (books.isEmpty()) {
-            System.out.println("Список порожній.");
+    private static void printAllBooks(Library library) {
+        System.out.println("\n=== Бібліотека «" + library.getName() + "», адреса: " + library.getAddress() + " ===");
+        if (library.isEmpty()) {
+            System.out.println("У бібліотеці немає жодної книги.");
             return;
         }
-        printNumbered(books);
-        Map<String, Integer> countByType = new LinkedHashMap<>();
-        for (Book book : books) {
-            countByType.merge(book.getType(), 1, Integer::sum);
-        }
-        System.out.println("Кількість за типами: " + countByType);
+        printNumbered(library.getItems());
+        System.out.println("Різних книг: " + library.size() + ", усього примірників: " + library.getTotalCopies());
+        System.out.println("Примірників за видами: " + library.countCopiesByType());
     }
 
     /**
-     * Виводить пронумерований список об'єктів із назвою виду та повною інформацією
-     * (поліморфні виклики {@code getType()} і {@code toString()}).
+     * Виводить пронумерований список позицій фонду: вид книги, повна інформація та кількість примірників.
      *
-     * @param books список для виведення
+     * @param items позиції для виведення
      */
-    private static void printNumbered(List<Book> books) {
-        for (int i = 0; i < books.size(); i++) {
-            Book book = books.get(i);
-            System.out.println((i + 1) + ". [" + book.getType() + "] " + book);
+    private static void printNumbered(List<LibraryItem> items) {
+        for (int i = 0; i < items.size(); i++) {
+            LibraryItem item = items.get(i);
+            System.out.println((i + 1) + ". [" + item.getBook().getType() + "] " + item);
         }
-    }
-
-    /**
-     * Перевіряє, чи містить текст заданий фрагмент без урахування регістру та крайніх пробілів.
-     *
-     * @param text текст, у якому шукаємо
-     * @param fragment фрагмент для пошуку
-     * @return {@code true}, якщо фрагмент входить у текст
-     */
-    private static boolean containsIgnoreCase(String text, String fragment) {
-        return text.toLowerCase(Locale.ROOT).contains(fragment.trim().toLowerCase(Locale.ROOT));
-    }
-
-    /**
-     * Шукає книги, назва яких містить заданий фрагмент (без урахування регістру).
-     * Колекція не змінюється: знайдені об'єкти додаються до нового списку.
-     *
-     * @param books колекція книг
-     * @param fragment фрагмент назви
-     * @return список знайдених книг (порожній, якщо збігів немає)
-     */
-    static List<Book> searchByTitle(List<Book> books, String fragment) {
-        List<Book> result = new ArrayList<>();
-        for (Book book : books) {
-            if (containsIgnoreCase(book.getTitle(), fragment)) {
-                result.add(book);
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Шукає книги, ім'я автора яких містить заданий фрагмент (без урахування регістру).
-     *
-     * @param books колекція книг
-     * @param fragment фрагмент імені автора
-     * @return список знайдених книг (порожній, якщо збігів немає)
-     */
-    static List<Book> searchByAuthor(List<Book> books, String fragment) {
-        List<Book> result = new ArrayList<>();
-        for (Book book : books) {
-            if (containsIgnoreCase(book.getAuthor(), fragment)) {
-                result.add(book);
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Шукає книги, видані в заданому діапазоні років (межі включно).
-     *
-     * @param books колекція книг
-     * @param fromYear початковий рік
-     * @param toYear кінцевий рік
-     * @return список знайдених книг (порожній, якщо збігів немає)
-     */
-    static List<Book> searchByYearRange(List<Book> books, int fromYear, int toYear) {
-        List<Book> result = new ArrayList<>();
-        for (Book book : books) {
-            if (book.getYear() >= fromYear && book.getYear() <= toYear) {
-                result.add(book);
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Шукає книги, ціна яких потрапляє в заданий діапазон (межі включно).
-     *
-     * @param books колекція книг
-     * @param minPrice мінімальна ціна
-     * @param maxPrice максимальна ціна
-     * @return список знайдених книг (порожній, якщо збігів немає)
-     */
-    static List<Book> searchByPriceRange(List<Book> books, double minPrice, double maxPrice) {
-        List<Book> result = new ArrayList<>();
-        for (Book book : books) {
-            if (book.getPrice() >= minPrice && book.getPrice() <= maxPrice) {
-                result.add(book);
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Шукає книги заданого жанру.
-     *
-     * @param books колекція книг
-     * @param genre жанр
-     * @return список знайдених книг (порожній, якщо збігів немає)
-     */
-    static List<Book> searchByGenre(List<Book> books, Genre genre) {
-        List<Book> result = new ArrayList<>();
-        for (Book book : books) {
-            if (book.getGenre() == genre) {
-                result.add(book);
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Шукає об'єкти заданого класу ієрархії, враховуючи успадкування:
-     * наприклад, пошук за {@link PaperBook} знаходить також підручники {@link Textbook},
-     * а пошук за {@link Book} — усі об'єкти.
-     *
-     * @param books колекція книг
-     * @param type клас, об'єкти якого шукаємо
-     * @return список знайдених книг (порожній, якщо збігів немає)
-     */
-    static List<Book> searchByType(List<Book> books, Class<? extends Book> type) {
-        List<Book> result = new ArrayList<>();
-        for (Book book : books) {
-            if (type.isInstance(book)) {
-                result.add(book);
-            }
-        }
-        return result;
     }
 
     /**
