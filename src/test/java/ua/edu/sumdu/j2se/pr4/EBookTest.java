@@ -1,6 +1,7 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -24,23 +25,53 @@ class EBookTest {
 
     @Test
     void shouldRejectInvalidOwnFields() {
-        assertThrows(IllegalArgumentException.class, () -> new EBook("A", "B", 2000, 10.0, 10,
-                Genre.OTHER, null, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> new EBook("A", "B", 2000, 10.0, 10,
-                Genre.OTHER, FileFormat.PDF, 0));
-        assertThrows(IllegalArgumentException.class, () -> new EBook("A", "B", 2000, 10.0, 10,
-                Genre.OTHER, FileFormat.PDF, 99999));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new EBook("A", "B", 2000, 10.0, 10, Genre.OTHER, null, 1.0);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new EBook("A", "B", 2000, 10.0, 10, Genre.OTHER, FileFormat.PDF, 0);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new EBook("A", "B", 2000, 10.0, 10, Genre.OTHER, FileFormat.PDF, 99999);
+            }
+        });
         EBook book = create();
-        assertThrows(IllegalArgumentException.class, () -> book.setFileSizeMb(-1));
-        assertThrows(IllegalArgumentException.class, () -> book.setFileFormat(null));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                book.setFileSizeMb(-1);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                book.setFileFormat(null);
+            }
+        });
     }
 
     @Test
     void shouldValidateBaseFieldsThroughSuperConstructor() {
-        assertThrows(IllegalArgumentException.class, () -> new EBook("", "B", 2000, 10.0, 10,
-                Genre.OTHER, FileFormat.PDF, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> new EBook("A", "B", 1200, 10.0, 10,
-                Genre.OTHER, FileFormat.PDF, 1.0));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new EBook("", "B", 2000, 10.0, 10, Genre.OTHER, FileFormat.PDF, 1.0);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new EBook("A", "B", 1200, 10.0, 10, Genre.OTHER, FileFormat.PDF, 1.0);
+            }
+        });
     }
 
     @Test
