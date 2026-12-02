@@ -241,6 +241,23 @@ public class Library {
     }
 
     /**
+     * Повертає позицію фонду за UUID книги. На відміну від {@link #findByUuid(UUID)},
+     * відсутність книги - помилка операції, про яку повідомляє власний виняток.
+     *
+     * @param uuid шуканий ідентифікатор (не null)
+     * @return знайдена позиція фонду
+     * @throws IllegalArgumentException якщо uuid дорівнює null
+     * @throws BookNotFoundException якщо книги з таким UUID у фонді немає
+     */
+    public LibraryItem getByUuid(UUID uuid) {
+        LibraryItem item = findByUuid(uuid);
+        if (item == null) {
+            throw new BookNotFoundException(uuid);
+        }
+        return item;
+    }
+
+    /**
      * Повертає кількість примірників заданої книги.
      *
      * @param bk книга
