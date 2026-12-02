@@ -1,11 +1,14 @@
 package ua.edu.sumdu.j2se.pr4;
 
+import java.util.UUID;
+
 /**
  * Позиція бібліотечного фонду: книга та кількість її примірників у бібліотеці.
  * Клас-обгортка над {@link Book}, що додає до книги інформацію про кількість.
  * Змінювати кількість може лише {@link Library} (метод доступний у межах пакета).
+ * Позиція реалізує {@link Identifiable}: її ідентифікатор - UUID книги.
  */
-public class LibraryItem {
+public class LibraryItem implements Identifiable {
 
     private final Book book;
     private int quantity;
@@ -35,6 +38,16 @@ public class LibraryItem {
      */
     public Book getBook() {
         return book;
+    }
+
+    /**
+     * Повертає UUID позиції фонду - це UUID книги, яку вона містить.
+     *
+     * @return UUID книги
+     */
+    @Override
+    public UUID getUuid() {
+        return book.getUuid();
     }
 
     /**
