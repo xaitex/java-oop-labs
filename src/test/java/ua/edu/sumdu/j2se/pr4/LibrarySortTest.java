@@ -1,7 +1,6 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -135,13 +134,9 @@ class LibrarySortTest {
 
     @Test
     void nullComparatorShouldBeRejected() {
-        final Library library = TextFileStorageTest.sampleLibrary();
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                library.getSortedBooks(null);
-            }
-        });
+        Library library = TextFileStorageTest.sampleLibrary();
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> library.getSortedBooks(null));
         assertTrue(e.getMessage().contains("Comparator"));
     }
 
