@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -187,6 +188,119 @@ public class Library {
             String type = item.getBook().getType();
             Integer current = result.get(type);
             result.put(type, current == null ? item.getQuantity() : current + item.getQuantity());
+        }
+        return result;
+    }
+
+    /**
+     * Перевіряє, чи містить текст заданий фрагмент без урахування регістру та крайніх пробілів.
+     *
+     * @param text текст, у якому шукаємо
+     * @param fragment фрагмент для пошуку
+     * @return {@code true}, якщо фрагмент входить у текст
+     */
+    private static boolean containsIgnoreCase(String text, String fragment) {
+        return text.toLowerCase(Locale.ROOT).contains(fragment.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Шукає книги, назва яких містить заданий фрагмент (без урахування регістру).
+     * Фонд не змінюється: знайдені позиції додаються до нового списку.
+     *
+     * @param fragment фрагмент назви
+     * @return список знайдених позицій (порожній, якщо збігів немає)
+     */
+    public List<LibraryItem> searchByTitle(String fragment) {
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items) {
+            if (containsIgnoreCase(item.getBook().getTitle(), fragment)) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги, ім'я автора яких містить заданий фрагмент (без урахування регістру).
+     *
+     * @param fragment фрагмент імені автора
+     * @return список знайдених позицій (порожній, якщо збігів немає)
+     */
+    public List<LibraryItem> searchByAuthor(String fragment) {
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items) {
+            if (containsIgnoreCase(item.getBook().getAuthor(), fragment)) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги, видані в заданому діапазоні років (межі включно).
+     *
+     * @param fromYear початковий рік
+     * @param toYear кінцевий рік
+     * @return список знайдених позицій (порожній, якщо збігів немає)
+     */
+    public List<LibraryItem> searchByYearRange(int fromYear, int toYear) {
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items) {
+            int year = item.getBook().getYear();
+            if (year >= fromYear && year <= toYear) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги, ціна яких потрапляє в заданий діапазон (межі включно).
+     *
+     * @param minPrice мінімальна ціна
+     * @param maxPrice максимальна ціна
+     * @return список знайдених позицій (порожній, якщо збігів немає)
+     */
+    public List<LibraryItem> searchByPriceRange(double minPrice, double maxPrice) {
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items) {
+            double price = item.getBook().getPrice();
+            if (price >= minPrice && price <= maxPrice) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги заданого жанру.
+     *
+     * @param genre жанр
+     * @return список знайдених позицій (порожній, якщо збігів немає)
+     */
+    public List<LibraryItem> searchByGenre(Genre genre) {
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items) {
+            if (item.getBook().getGenre() == genre) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги заданого класу ієрархії з урахуванням успадкування:
+     * пошук за {@link PaperBook} знаходить також {@link Textbook}, а за {@link Book} - усі книги.
+     *
+     * @param type клас, об'єкти якого шукаємо
+     * @return список знайдених позицій (порожній, якщо збігів немає)
+     */
+    public List<LibraryItem> searchByType(Class<? extends Book> type) {
+        List<LibraryItem> result = new ArrayList<>();
+        for (LibraryItem item : items) {
+            if (type.isInstance(item.getBook())) {
+                result.add(item);
+            }
         }
         return result;
     }
