@@ -96,11 +96,11 @@ public abstract class Book implements Comparable<Book>, Identifiable {
      * Встановлює назву книги.
      *
      * @param title нова назва (не null і не порожня)
-     * @throws IllegalArgumentException якщо назва порожня або null
+     * @throws InvalidFieldValueException якщо назва порожня або null
      */
     public void setTitle(String title) {
         if (title == null || title.trim().isEmpty()) {
-            throw new IllegalArgumentException("Назва книги не може бути порожньою!");
+            throw new InvalidFieldValueException("title", title, "Назва книги не може бути порожньою!");
         }
         this.title = title.trim();
     }
@@ -116,11 +116,11 @@ public abstract class Book implements Comparable<Book>, Identifiable {
      * Встановлює автора книги.
      *
      * @param author новий автор (не null і не порожній)
-     * @throws IllegalArgumentException якщо автор порожній або null
+     * @throws InvalidFieldValueException якщо автор порожній або null
      */
     public void setAuthor(String author) {
         if (author == null || author.trim().isEmpty()) {
-            throw new IllegalArgumentException("Автор книги не може бути порожнім!");
+            throw new InvalidFieldValueException("author", author, "Автор книги не може бути порожнім!");
         }
         this.author = author.trim();
     }
@@ -136,11 +136,11 @@ public abstract class Book implements Comparable<Book>, Identifiable {
      * Встановлює рік видання.
      *
      * @param year рік видання (від 1450 до 2026)
-     * @throws IllegalArgumentException якщо рік поза допустимим діапазоном
+     * @throws InvalidFieldValueException якщо рік поза допустимим діапазоном
      */
     public void setYear(int year) {
         if (year < 1450 || year > 2026) {
-            throw new IllegalArgumentException("Рік видання повинен бути в межах від 1450 до 2026!");
+            throw new InvalidFieldValueException("year", year, "Рік видання повинен бути в межах від 1450 до 2026!");
         }
         this.year = year;
     }
@@ -156,11 +156,11 @@ public abstract class Book implements Comparable<Book>, Identifiable {
      * Встановлює ціну книги.
      *
      * @param price ціна (не від'ємна, скінченна)
-     * @throws IllegalArgumentException якщо ціна від'ємна, NaN або нескінченна
+     * @throws InvalidFieldValueException якщо ціна від'ємна, NaN або нескінченна
      */
     public void setPrice(double price) {
         if (price < 0 || Double.isNaN(price) || Double.isInfinite(price)) {
-            throw new IllegalArgumentException("Ціна книги не може бути від'ємною!");
+            throw new InvalidFieldValueException("price", price, "Ціна книги не може бути від'ємною!");
         }
         this.price = price;
     }
@@ -176,11 +176,11 @@ public abstract class Book implements Comparable<Book>, Identifiable {
      * Встановлює кількість сторінок.
      *
      * @param pages кількість сторінок (більше 0)
-     * @throws IllegalArgumentException якщо значення не додатне
+     * @throws InvalidFieldValueException якщо значення не додатне
      */
     public void setPages(int pages) {
         if (pages <= 0) {
-            throw new IllegalArgumentException("Кількість сторінок має бути більшою за нуль!");
+            throw new InvalidFieldValueException("pages", pages, "Кількість сторінок має бути більшою за нуль!");
         }
         this.pages = pages;
     }
@@ -196,11 +196,11 @@ public abstract class Book implements Comparable<Book>, Identifiable {
      * Встановлює жанр книги.
      *
      * @param genre новий жанр (не null)
-     * @throws IllegalArgumentException якщо жанр дорівнює null
+     * @throws InvalidFieldValueException якщо жанр дорівнює null
      */
     public void setGenre(Genre genre) {
         if (genre == null) {
-            throw new IllegalArgumentException("Жанр книги не може бути null!");
+            throw new InvalidFieldValueException("genre", genre, "Жанр книги не може бути null!");
         }
         this.genre = genre;
     }

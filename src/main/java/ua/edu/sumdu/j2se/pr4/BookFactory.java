@@ -38,6 +38,7 @@ public final class BookFactory {
         LABELS.put("durationMinutes", "Тривалість, хв");
         LABELS.put("subject", "Предмет");
         LABELS.put("gradeLevel", "Клас (1-12)");
+        LABELS.put("quantity", "Кількість примірників");
     }
 
     private BookFactory() {
@@ -235,14 +236,15 @@ public final class BookFactory {
      * @param fields поля об'єкта
      * @param name назва поля
      * @return ціле число
-     * @throws IllegalArgumentException якщо значення не є цілим числом
+     * @throws InvalidFieldValueException якщо значення не є цілим числом
      */
     private static int parseInt(Map<String, String> fields, String name) {
         String value = require(fields, name).trim();
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Поле '" + name + "' має бути цілим числом, отримано '" + value + "'");
+            throw new InvalidFieldValueException(name, value,
+                    "Поле '" + name + "' має бути цілим числом, отримано '" + value + "'");
         }
     }
 
@@ -252,14 +254,15 @@ public final class BookFactory {
      * @param fields поля об'єкта
      * @param name назва поля
      * @return дійсне число
-     * @throws IllegalArgumentException якщо значення не є числом
+     * @throws InvalidFieldValueException якщо значення не є числом
      */
     private static double parseDouble(Map<String, String> fields, String name) {
         String value = require(fields, name).trim();
         try {
             return Double.parseDouble(value);
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Поле '" + name + "' має бути числом, отримано '" + value + "'");
+            throw new InvalidFieldValueException(name, value,
+                    "Поле '" + name + "' має бути числом, отримано '" + value + "'");
         }
     }
 
@@ -271,7 +274,7 @@ public final class BookFactory {
      * @param name назва поля
      * @param <E> тип перерахування
      * @return константа перерахування
-     * @throws IllegalArgumentException якщо константи з такою назвою немає
+     * @throws InvalidFieldValueException якщо константи з такою назвою немає
      */
     private static <E extends Enum<E>> E parseEnum(Class<E> enumClass, Map<String, String> fields, String name) {
         String value = require(fields, name).trim();
@@ -282,7 +285,7 @@ public final class BookFactory {
             for (E constant : enumClass.getEnumConstants()) {
                 allowed.add(constant.name());
             }
-            throw new IllegalArgumentException("Поле '" + name + "' має недопустиме значення '" + value
+            throw new InvalidFieldValueException(name, value, "Поле '" + name + "' має недопустиме значення '" + value
                     + "', допустимі: " + String.join(", ", allowed));
         }
     }
