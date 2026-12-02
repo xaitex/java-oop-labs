@@ -8,6 +8,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
@@ -17,7 +18,7 @@ import java.util.Scanner;
  * Ієрархія: абстрактний {@link Book} -> {@link EBook}, {@link PaperBook}, {@link AudioBook};
  * {@link PaperBook} -> {@link Textbook}. Клас {@link Book} реалізує {@link Comparable},
  * а альтернативні критерії сортування задано лямбда-виразами, що реалізують
- * {@link Comparator} (див. {@link BookComparators}); пункт меню 4 відкриває підменю вибору критерію.
+ * {@link Comparator} (див. {@link BookComparators}); пункт меню 6 відкриває підменю вибору критерію.
  * Книги всіх видів зберігаються в класі-контейнері {@link Library} (агрегація),
  * який містить список {@code ArrayList<LibraryItem>} з кількістю примірників кожної книги.
  * Під час запуску бібліотека заповнюється даними з файлу (input.txt або input.json)
@@ -76,9 +77,11 @@ public class BookDriver {
             System.out.println("\n=== ГОЛОВНЕ МЕНЮ ===");
             System.out.println("1. Пошук книги");
             System.out.println("2. Додати книгу до бібліотеки");
-            System.out.println("3. Вивести інформацію про бібліотеку та всі книги");
-            System.out.println("4. Вивести відсортовану інформацію про всі книги");
-            System.out.println("5. Завершити роботу програми (зі збереженням у файл)");
+            System.out.println("3. Модифікувати книгу");
+            System.out.println("4. Видалити книгу");
+            System.out.println("5. Вивести інформацію про бібліотеку та всі книги");
+            System.out.println("6. Вивести відсортовану інформацію про всі книги");
+            System.out.println("7. Завершити роботу програми (зі збереженням у файл)");
             System.out.print("Ваш вибір: ");
             String choice = scanner.nextLine().trim();
 
@@ -90,17 +93,23 @@ public class BookDriver {
                     addBookMenu(scanner, library);
                     break;
                 case "3":
-                    printAllBooks(library);
+                    modifyBookMenu(scanner, library);
                     break;
                 case "4":
-                    sortMenu(scanner, library);
+                    deleteBookMenu(scanner, library);
                     break;
                 case "5":
+                    printAllBooks(library);
+                    break;
+                case "6":
+                    sortMenu(scanner, library);
+                    break;
+                case "7":
                     System.out.println("Завершення роботи програми...");
                     running = false;
                     break;
                 default:
-                    System.out.println("Помилка: невідомий пункт меню! Введіть число від 1 до 5.");
+                    System.out.println("Помилка: невідомий пункт меню! Введіть число від 1 до 7.");
             }
         }
     }
@@ -277,11 +286,11 @@ public class BookDriver {
      */
     private static void printHeader() {
         System.out.println("==============================================");
-        System.out.println(" Практична робота №16 (Варіант 2)");
-        System.out.println(" UUID + інтерфейс Identifiable, пошук за UUID");
+        System.out.println(" Практична робота №17 (Варіант 2)");
+        System.out.println(" Модифікація та видалення книг (update, delete)");
         System.out.println(" Library -> ArrayList<LibraryItem> (книга + кількість)");
         System.out.println(" abstract Book implements Comparable<Book>, Identifiable (UUID)");
-        System.out.println(" Comparator<Book>: 5 лямбда-виразів (пункт меню 4)");
+        System.out.println(" Comparator<Book>: 5 лямбда-виразів (пункт меню 6)");
         System.out.println(" Book -> EBook, PaperBook, AudioBook");
         System.out.println(" PaperBook -> Textbook");
         System.out.println(" Виконав: Бруяка Віталій, група ІН-42");
@@ -505,6 +514,212 @@ public class BookDriver {
     }
 
     /**
+     * Пункт меню 3: модифікація книги. Користувач обирає книгу (номер у списку або UUID), атрибут
+     * і вводить нове значення. Копію книги з новим значенням створює {@link BookFactory#withField},
+     * а заміну у фонді виконує метод агрегуючого класу {@link Library#update(Book, Book)};
+     * кількість примірників змінює {@link Library#updateQuantity(Book, int)}. Некоректне значення
+     * не змінює книгу: виводиться повідомлення про помилку.
+     *
+     * @param scanner джерело введення
+     * @param library бібліотека
+     */
+    private static void modifyBookMenu(Scanner scanner, Library library) {
+        System.out.println("\n--- Модифікація книги ---");
+        if (library.isEmpty()) {
+            System.out.println("У бібліотеці немає жодної книги - модифікувати нічого.");
+            return;
+        }
+        LibraryItem item = chooseItem(scanner, library);
+        if (item == null) {
+            System.out.println("Модифікацію скасовано.");
+            return;
+        }
+        Book book = item.getBook();
+        System.out.println("Обрано: [" + book.getType() + "] " + item);
+        List<String> fields = BookFactory.editableFields(book.getClass().getSimpleName());
+        Map<String, Object> current = book.toFieldMap();
+        System.out.println("Оберіть атрибут для зміни:");
+        for (int i = 0; i < fields.size(); i++) {
+            String field = fields.get(i);
+            System.out.println((i + 1) + ". " + BookFactory.fieldLabel(field) + " (зараз: "
+                    + displayValue(field, current.get(field)) + ")");
+        }
+        int quantityChoice = fields.size() + 1;
+        System.out.println(quantityChoice + ". Кількість примірників (зараз: " + item.getQuantity() + ")");
+        System.out.println("0. Скасувати");
+        int choice = readIntInRange(scanner, "Ваш вибір: ", 0, quantityChoice);
+        if (choice == 0) {
+            System.out.println("Модифікацію скасовано.");
+            return;
+        }
+        try {
+            if (choice == quantityChoice) {
+                int quantity = readInt(scanner, "Нова кількість примірників (1-" + Library.MAX_QUANTITY + "): ");
+                int old = item.getQuantity();
+                if (library.updateQuantity(book, quantity)) {
+                    System.out.println("Кількість примірників змінено: " + old + " -> " + quantity + ".");
+                } else {
+                    System.out.println("Книгу не знайдено - нічого не змінено.");
+                }
+                return;
+            }
+            String field = fields.get(choice - 1);
+            String value = readNewValue(scanner, field);
+            Book updated = BookFactory.withField(book, field, value);
+            if (library.update(book, updated)) {
+                System.out.println("Книгу оновлено: «" + BookFactory.fieldLabel(field) + "»: "
+                        + displayValue(field, current.get(field)) + " -> "
+                        + displayValue(field, updated.toFieldMap().get(field)));
+                System.out.println("Тепер: [" + updated.getType() + "] " + updated + ", примірників: "
+                        + library.getQuantity(updated));
+            } else {
+                System.out.println("Книгу не знайдено - нічого не змінено.");
+            }
+        } catch (IllegalArgumentException e) {
+            System.out.println("Помилка: " + BookFactory.withLabels(e.getMessage()));
+            System.out.println("Книгу не змінено.");
+        }
+    }
+
+    /**
+     * Пункт меню 4: видалення книги. Користувач обирає книгу (номер у списку або UUID) і підтверджує дію;
+     * видалення виконує метод агрегуючого класу {@link Library#delete(Book)}.
+     *
+     * @param scanner джерело введення
+     * @param library бібліотека
+     */
+    private static void deleteBookMenu(Scanner scanner, Library library) {
+        System.out.println("\n--- Видалення книги ---");
+        if (library.isEmpty()) {
+            System.out.println("У бібліотеці немає жодної книги - видаляти нічого.");
+            return;
+        }
+        LibraryItem item = chooseItem(scanner, library);
+        if (item == null) {
+            System.out.println("Видалення скасовано.");
+            return;
+        }
+        Book book = item.getBook();
+        System.out.println("Обрано: [" + book.getType() + "] " + item);
+        System.out.print("Видалити цю книгу разом з усіма примірниками (" + item.getQuantity()
+                + ")? Введіть «так» для підтвердження: ");
+        String answer = scanner.nextLine().trim().toLowerCase(Locale.ROOT);
+        if (!answer.equals("так") && !answer.equals("т") && !answer.equals("yes") && !answer.equals("y")) {
+            System.out.println("Видалення скасовано - книгу залишено в бібліотеці.");
+            return;
+        }
+        if (library.delete(book)) {
+            System.out.println("Книгу видалено: " + book.toShortString());
+            System.out.println("У бібліотеці залишилось книг: " + library.size() + ", примірників: "
+                    + library.getTotalCopies() + ".");
+        } else {
+            System.out.println("Книгу не знайдено - нічого не видалено.");
+        }
+    }
+
+    /**
+     * Показує короткий список книг і дає обрати одну з них за номером або за UUID.
+     * Некоректний номер, неіснуючий UUID чи некоректний формат UUID дають повідомлення
+     * та повторний запит; 0 скасовує вибір.
+     *
+     * @param scanner джерело введення
+     * @param library бібліотека (не порожня)
+     * @return обрана позиція фонду або {@code null}, якщо користувач скасував вибір
+     */
+    private static LibraryItem chooseItem(Scanner scanner, Library library) {
+        List<LibraryItem> items = library.getItems();
+        for (int i = 0; i < items.size(); i++) {
+            System.out.println("  " + (i + 1) + ". " + items.get(i).getBook().toShortString()
+                    + ", примірників: " + items.get(i).getQuantity());
+        }
+        while (true) {
+            System.out.print("Введіть номер книги (1-" + items.size() + "), її UUID або 0 для скасування: ");
+            String input = scanner.nextLine().trim();
+            if (input.equals("0")) {
+                return null;
+            }
+            try {
+                int number = Integer.parseInt(input);
+                if (number >= 1 && number <= items.size()) {
+                    return items.get(number - 1);
+                }
+                System.out.println("Помилка: книги з номером " + number + " немає (допустимо 1-" + items.size() + ").");
+                continue;
+            } catch (NumberFormatException e) {
+                // не число - пробуємо як UUID
+            }
+            try {
+                LibraryItem item = library.findByUuid(UuidParser.parse(input));
+                if (item != null) {
+                    return item;
+                }
+                System.out.println("Книгу з UUID " + input + " не знайдено.");
+            } catch (IllegalArgumentException e) {
+                System.out.println("Помилка: " + e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Зчитує нове значення атрибута: для перерахувань - вибір зі списку, для інших полів - непорожній рядок
+     * (перевірку числа та обмежень виконує {@link BookFactory#withField}).
+     *
+     * @param scanner джерело введення
+     * @param field назва поля
+     * @return текстове значення (для перерахувань - назва константи)
+     */
+    private static String readNewValue(Scanner scanner, String field) {
+        switch (field) {
+            case "genre":
+                return readGenre(scanner).name();
+            case "fileFormat":
+                return readFileFormat(scanner).name();
+            case "coverType":
+                return readCoverType(scanner).name();
+            default:
+                return readNonEmptyString(scanner, "Нове значення («" + BookFactory.fieldLabel(field) + "»): ");
+        }
+    }
+
+    /**
+     * Повертає значення поля у зручному для читання вигляді (перерахування - українською назвою).
+     *
+     * @param field назва поля
+     * @param value значення з {@link Book#toFieldMap()}
+     * @return текст значення
+     */
+    private static String displayValue(String field, Object value) {
+        String text = String.valueOf(value);
+        switch (field) {
+            case "genre":
+                return Genre.valueOf(text).toString();
+            case "coverType":
+                return CoverType.valueOf(text).toString();
+            default:
+                return text;
+        }
+    }
+
+    /**
+     * Зчитує ціле число в заданих межах, повторюючи запит при помилці.
+     *
+     * @param scanner джерело введення
+     * @param prompt запрошення до введення
+     * @param min мінімальне значення
+     * @param max максимальне значення
+     * @return введене число
+     */
+    private static int readIntInRange(Scanner scanner, String prompt, int min, int max) {
+        while (true) {
+            int value = readInt(scanner, prompt);
+            if (value >= min && value <= max) {
+                return value;
+            }
+            System.out.println("Помилка: введіть число від " + min + " до " + max + "!");
+        }
+    }
+
+    /**
      * Виводить інформацію про бібліотеку та всі позиції її фонду.
      * Для кожної книги викликаються перевизначені методи {@code getType()} і {@code toString()}
      * фактичного класу (поліморфізм). Наприкінці виводиться кількість різних книг,
@@ -524,7 +739,7 @@ public class BookDriver {
     }
 
     /**
-     * Пункт меню 4: підменю вибору критерію сортування. Кожному пункту відповідає лямбда-вираз,
+     * Пункт меню 6: підменю вибору критерію сортування. Кожному пункту відповідає лямбда-вираз,
      * що реалізує {@link Comparator} (див. {@link BookComparators}). Після виведення
      * відсортованого списку підменю показується знову, щоб можна було порівняти кілька критеріїв поспіль;
      * пункт 0 повертає до головного меню. Некоректне введення не завершує програму.
