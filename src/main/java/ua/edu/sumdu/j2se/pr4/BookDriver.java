@@ -348,6 +348,70 @@ public class BookDriver {
     }
 
     /**
+     * Перевіряє, чи містить текст заданий фрагмент без урахування регістру та крайніх пробілів.
+     *
+     * @param text текст, у якому шукаємо
+     * @param fragment фрагмент для пошуку
+     * @return {@code true}, якщо фрагмент входить у текст
+     */
+    private static boolean containsIgnoreCase(String text, String fragment) {
+        return text.toLowerCase(Locale.ROOT).contains(fragment.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Шукає книги, назва яких містить заданий фрагмент (без урахування регістру).
+     * Колекція не змінюється: знайдені об'єкти додаються до нового списку.
+     *
+     * @param books колекція книг
+     * @param fragment фрагмент назви
+     * @return список знайдених книг (порожній, якщо збігів немає)
+     */
+    static List<Book> searchByTitle(List<Book> books, String fragment) {
+        List<Book> result = new ArrayList<>();
+        for (Book book : books) {
+            if (containsIgnoreCase(book.getTitle(), fragment)) {
+                result.add(book);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги, ім'я автора яких містить заданий фрагмент (без урахування регістру).
+     *
+     * @param books колекція книг
+     * @param fragment фрагмент імені автора
+     * @return список знайдених книг (порожній, якщо збігів немає)
+     */
+    static List<Book> searchByAuthor(List<Book> books, String fragment) {
+        List<Book> result = new ArrayList<>();
+        for (Book book : books) {
+            if (containsIgnoreCase(book.getAuthor(), fragment)) {
+                result.add(book);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги, видані в заданому діапазоні років (межі включно).
+     *
+     * @param books колекція книг
+     * @param fromYear початковий рік
+     * @param toYear кінцевий рік
+     * @return список знайдених книг (порожній, якщо збігів немає)
+     */
+    static List<Book> searchByYearRange(List<Book> books, int fromYear, int toYear) {
+        List<Book> result = new ArrayList<>();
+        for (Book book : books) {
+            if (book.getYear() >= fromYear && book.getYear() <= toYear) {
+                result.add(book);
+            }
+        }
+        return result;
+    }
+
+    /**
      * Показує список жанрів і зчитує коректний номер, поки користувач не введе правильний.
      *
      * @param scanner джерело введення
