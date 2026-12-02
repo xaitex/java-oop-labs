@@ -17,6 +17,10 @@ public class Library {
 
     /** Максимальна кількість примірників однієї книги. */
     public static final int MAX_QUANTITY = 100000;
+    /** Назва бібліотеки за замовчуванням (якщо у файлі її не задано). */
+    public static final String DEFAULT_NAME = "Бібліотека";
+    /** Адреса бібліотеки за замовчуванням (якщо у файлі її не задано). */
+    public static final String DEFAULT_ADDRESS = "адресу не вказано";
 
     private String name;
     private String address;
@@ -32,6 +36,15 @@ public class Library {
     public Library(String name, String address) {
         setName(name);
         setAddress(address);
+    }
+
+    /**
+     * Створює порожню бібліотеку з назвою та адресою за замовчуванням.
+     *
+     * @return нова порожня бібліотека
+     */
+    public static Library createDefault() {
+        return new Library(DEFAULT_NAME, DEFAULT_ADDRESS);
     }
 
     /**

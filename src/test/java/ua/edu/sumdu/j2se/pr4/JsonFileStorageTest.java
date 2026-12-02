@@ -8,91 +8,117 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Автотести JUnit 5 для JSON-сховища (input.json) та розбирача JsonParser.
+ * Автотести JUnit 5 для JSON-сховища бібліотеки (input.json) та розбирача JsonParser.
  */
 class JsonFileStorageTest {
 
     @TempDir
     Path dir;
 
+    private static final String KOBZAR = "{\"type\":\"Book\",\"quantity\":3,\"title\":\"Кобзар\","
+            + "\"author\":\"Тарас Шевченко\",\"year\":2020,\"price\":350.0,\"pages\":720,\"genre\":\"FICTION\"}";
+
     @Test
-    void saveThenLoadShouldRestoreAllTypes() throws IOException {
+    void saveThenLoadShouldRestoreLibraryWithQuantities() throws IOException {
         JsonFileStorage storage = new JsonFileStorage(dir.resolve("input.json"));
-        List<Book> books = BookFactoryTest.allTypes();
-        storage.save(books);
+        Library library = TextFileStorageTest.sampleLibrary();
+        storage.save(library);
         LoadResult result = storage.load();
         assertFalse(result.hasErrors());
-        assertEquals(books, result.books());
-        for (int i = 0; i < books.size(); i++) {
-            assertEquals(books.get(i).getClass(), result.books().get(i).getClass());
-        }
+        TextFileStorageTest.assertSameLibrary(library, result.library());
     }
 
     @Test
-    void savedJsonShouldContainTypeAndUnquotedNumbers() throws IOException {
+    void savedJsonShouldContainLibraryTypeAndQuantity() throws IOException {
         Path file = dir.resolve("input.json");
         JsonFileStorage storage = new JsonFileStorage(file);
-        storage.save(BookFactoryTest.allTypes());
+        storage.save(TextFileStorageTest.sampleLibrary());
         String json = Files.readString(file, StandardCharsets.UTF_8);
+        assertTrue(json.contains("\"name\": \"Наукова бібліотека СумДУ\""));
         assertTrue(json.contains("\"type\": \"Textbook\""));
+        assertTrue(json.contains("\"quantity\": 5"));
         assertTrue(json.contains("\"fileSizeMb\": 12.5"));
-        assertTrue(json.contains("\"gradeLevel\": 8"));
-        storage.save(storage.load().books());
+        storage.save(storage.load().library());
         assertEquals(json, Files.readString(file, StandardCharsets.UTF_8));
     }
 
     @Test
-    void shouldHandleSpecialCharactersAndEmptyList() throws IOException {
+    void shouldHandleSpecialCharactersAndEmptyLibrary() throws IOException {
         JsonFileStorage storage = new JsonFileStorage(dir.resolve("input.json"));
-        List<Book> books = new ArrayList<>();
-        books.add(new Book("Say \"Hi\" \\ C:\\path", "Автор/Author", 2000, 10.0, 10, Genre.OTHER));
-        storage.save(books);
-        assertEquals(books, storage.load().books());
-        storage.save(new ArrayList<>());
-        assertTrue(storage.load().books().isEmpty());
+        Library library = new Library("Бібліотека \"Читай\"", "C:\\Суми");
+        library.addNewBook(new Book("Say \"Hi\" \\ path", "Автор/Author", 2000, 10.0, 10, Genre.OTHER), 1);
+        storage.save(library);
+        TextFileStorageTest.assertSameLibrary(library, storage.load().library());
+        Library empty = new Library("Порожня", "Суми");
+        storage.save(empty);
+        TextFileStorageTest.assertSameLibrary(empty, storage.load().library());
     }
 
     @Test
-    void shouldSkipInvalidObjectsAndKeepValidOnes() throws IOException {
+    void duplicateBooksShouldBeMergedByAddNewBook() throws IOException {
         Path file = dir.resolve("input.json");
-        Files.writeString(file, "[\n"
-                + "{\"type\":\"Book\",\"title\":\"Кобзар\",\"author\":\"Тарас Шевченко\",\"year\":2020,"
-                + "\"price\":350.0,\"pages\":720,\"genre\":\"FICTION\"},\n"
-                + "{\"type\":\"Comics\",\"title\":\"X\"},\n"
-                + "{\"type\":\"Book\",\"title\":\"A\",\"author\":\"B\",\"year\":true,\"price\":1,\"pages\":1,\"genre\":\"OTHER\"},\n"
-                + "{\"type\":\"EBook\",\"title\":\"A\",\"author\":\"B\",\"year\":2000,\"price\":1,\"pages\":1,"
-                + "\"genre\":\"OTHER\",\"fileFormat\":\"DOCX\",\"fileSizeMb\":1},\n"
-                + "42,\n"
-                + "{\"type\":\"Textbook\",\"title\":\"Алгебра\",\"author\":\"Істер\",\"year\":2022,\"price\":260,"
-                + "\"pages\":256,\"genre\":\"SCIENCE\",\"coverType\":\"HARDCOVER\",\"weightGrams\":450,"
-                + "\"subject\":\"Математика\",\"gradeLevel\":8}\n"
-                + "]", StandardCharsets.UTF_8);
+        Files.writeString(file, "{\"name\":\"Б\",\"address\":\"С\",\"books\":[" + KOBZAR + "," + KOBZAR + "]}",
+                StandardCharsets.UTF_8);
         LoadResult result = new JsonFileStorage(file).load();
-        assertEquals(2, result.books().size());
-        assertInstanceOf(Textbook.class, result.books().get(1));
-        assertEquals(4, result.errors().size());
-        assertTrue(result.errors().get(0).startsWith("Об'єкт №2:"));
-        assertTrue(result.errors().get(1).contains("year"));
-        assertTrue(result.errors().get(2).contains("DOCX"));
-        assertTrue(result.errors().get(3).contains("JSON-об'єкт"));
+        assertEquals(1, result.library().size());
+        assertEquals(6, result.library().getTotalCopies());
+    }
+
+    @Test
+    void shouldSkipInvalidBooksAndKeepValidOnes() throws IOException {
+        Path file = dir.resolve("input.json");
+        Files.writeString(file, "{\n"
+                + "\"name\": \"Бібліотека СумДУ\",\n"
+                + "\"address\": 42,\n"
+                + "\"city\": \"Суми\",\n"
+                + "\"books\": [\n"
+                + KOBZAR + ",\n"
+                + "{\"type\":\"Comics\",\"quantity\":1,\"title\":\"X\"},\n"
+                + "{\"type\":\"Book\",\"title\":\"A\",\"author\":\"B\",\"year\":2000,\"price\":1,\"pages\":1,\"genre\":\"OTHER\"},\n"
+                + "{\"type\":\"Book\",\"quantity\":1.5,\"title\":\"A\",\"author\":\"B\",\"year\":2000,\"price\":1,"
+                + "\"pages\":1,\"genre\":\"OTHER\"},\n"
+                + "{\"type\":\"Book\",\"quantity\":-2,\"title\":\"A\",\"author\":\"B\",\"year\":2000,\"price\":1,"
+                + "\"pages\":1,\"genre\":\"OTHER\"},\n"
+                + "42,\n"
+                + "{\"type\":\"Textbook\",\"quantity\":2,\"title\":\"Алгебра\",\"author\":\"Істер\",\"year\":2022,"
+                + "\"price\":260,\"pages\":256,\"genre\":\"SCIENCE\",\"coverType\":\"HARDCOVER\",\"weightGrams\":450,"
+                + "\"subject\":\"Математика\",\"gradeLevel\":8}\n"
+                + "]}", StandardCharsets.UTF_8);
+        LoadResult result = new JsonFileStorage(file).load();
+        Library library = result.library();
+        assertEquals("Бібліотека СумДУ", library.getName());
+        assertEquals(Library.DEFAULT_ADDRESS, library.getAddress());
+        assertEquals(2, library.size());
+        assertInstanceOf(Textbook.class, library.getItems().get(1).getBook());
+        List<String> errors = result.errors();
+        assertEquals(7, errors.size());
+        assertTrue(errors.get(0).contains("city"));
+        assertTrue(errors.get(1).contains("address"));
+        assertTrue(errors.get(2).startsWith("Книга №2:") && errors.get(2).contains("Comics"));
+        assertTrue(errors.get(3).contains("Відсутнє поле 'quantity'"));
+        assertTrue(errors.get(4).contains("1.5"));
+        assertTrue(errors.get(5).contains("більшою за 0"));
+        assertTrue(errors.get(6).contains("JSON-об'єкт"));
     }
 
     @Test
     void brokenJsonShouldThrowWithPosition() throws IOException {
         Path file = dir.resolve("input.json");
-        Files.writeString(file, "[\n  {\"type\": \"Book\",\n   \"title\" \"X\"}\n]", StandardCharsets.UTF_8);
+        Files.writeString(file, "{\n  \"name\": \"Б\",\n  \"books\" []\n}", StandardCharsets.UTF_8);
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> new JsonFileStorage(file).load());
         assertTrue(e.getMessage().contains("рядок 3"));
-        Files.writeString(file, "{\"type\": \"Book\"}", StandardCharsets.UTF_8);
+        Files.writeString(file, "[" + KOBZAR + "]", StandardCharsets.UTF_8);
         assertThrows(IllegalArgumentException.class, () -> new JsonFileStorage(file).load());
+        Files.writeString(file, "{\"name\": \"Б\"}", StandardCharsets.UTF_8);
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> new JsonFileStorage(file).load())
+                .getMessage().contains("books"));
     }
 
     @Test

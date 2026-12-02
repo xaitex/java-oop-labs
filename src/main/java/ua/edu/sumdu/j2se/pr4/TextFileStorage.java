@@ -10,15 +10,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Зберігання книг у текстовому файлі (input.txt).
+ * Зберігання бібліотеки в текстовому файлі (input.txt).
  *
- * <p>Формат: один об'єкт на рядок, поля розділені символом {@code ;}, першим іде тип (назва класу):</p>
+ * <p>Формат: один запис на рядок, поля розділені символом {@code ;}. Рядок {@code Library} задає назву
+ * та адресу бібліотеки, кожен інший рядок - книгу: першим іде тип (назва класу), другим - кількість
+ * примірників, далі атрибути книги:</p>
  * <pre>
- * Book;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION
- * EBook;Clean Code;Robert Martin;2019;450.0;464;TECHNOLOGY;PDF;12.5
+ * Library;Наукова бібліотека СумДУ;м. Суми, вул. Римського-Корсакова, 2
+ * Book;3;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION
+ * EBook;1;Clean Code;Robert Martin;2019;450.0;464;TECHNOLOGY;PDF;12.5
  * </pre>
  * <p>Символи {@code ;} і {@code \} у значеннях екрануються як {@code \;} і {@code \\}.
- * Порожні рядки та рядки, що починаються з {@code #}, ігноруються. Файл читається й пишеться в UTF-8.</p>
+ * Порожні рядки та рядки, що починаються з {@code #}, ігноруються. Файл читається й пишеться в UTF-8.
+ * Якщо однакова книга трапляється у файлі кілька разів, кількості примірників додаються.</p>
  */
 public class TextFileStorage implements BookStorage {
 
@@ -26,6 +30,8 @@ public class TextFileStorage implements BookStorage {
     public static final char SEPARATOR = ';';
     /** Символ екранування. */
     public static final char ESCAPE = '\\';
+    /** Тип рядка з даними бібліотеки. */
+    public static final String LIBRARY_RECORD = "Library";
 
     private final Path path;
 
@@ -46,7 +52,8 @@ public class TextFileStorage implements BookStorage {
     @Override
     public LoadResult load() throws IOException {
         List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
-        ArrayList<Book> books = new ArrayList<>();
+        Library library = Library.createDefault();
+        boolean libraryRead = false;
         List<String> errors = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
@@ -57,65 +64,111 @@ public class TextFileStorage implements BookStorage {
                 continue;
             }
             try {
-                books.add(parseLine(line));
+                List<String> values = split(line);
+                if (values.get(0).trim().equals(LIBRARY_RECORD)) {
+                    if (libraryRead) {
+                        throw new IllegalArgumentException("дані бібліотеки вже задано раніше");
+                    }
+                    readLibrary(values, library);
+                    libraryRead = true;
+                } else {
+                    library.addNewBook(parseBook(values), parseQuantity(values));
+                }
             } catch (IllegalArgumentException e) {
-                errors.add("Рядок " + (i + 1) + ": " + e.getMessage() + " — рядок пропущено.");
+                errors.add("Рядок " + (i + 1) + ": " + e.getMessage() + " - рядок пропущено.");
             }
         }
-        return new LoadResult(books, errors);
+        return new LoadResult(library, errors);
     }
 
     @Override
-    public void save(List<Book> books) throws IOException {
+    public void save(Library library) throws IOException {
+        String nl = System.lineSeparator();
         StringBuilder sb = new StringBuilder();
-        sb.append("# Практична робота №9 — колекція книг. Один об'єкт на рядок, поля через ';'.").append(System.lineSeparator());
-        sb.append("# Book;назва;автор;рік;ціна;сторінки;жанр").append(System.lineSeparator());
-        sb.append("# EBook;...;жанр;формат;розмір_МБ | PaperBook;...;жанр;обкладинка;вага_г").append(System.lineSeparator());
-        sb.append("# AudioBook;...;жанр;диктор;тривалість_хв | Textbook;...;обкладинка;вага_г;предмет;клас").append(System.lineSeparator());
-        for (Book book : books) {
-            sb.append(formatLine(book)).append(System.lineSeparator());
+        sb.append("# Практична робота №11 - бібліотека. Один запис на рядок, поля через ';'.").append(nl);
+        sb.append("# Library;назва;адреса").append(nl);
+        sb.append("# Book;кількість;назва;автор;рік;ціна;сторінки;жанр").append(nl);
+        sb.append("# EBook;...;жанр;формат;розмір_МБ | PaperBook;...;жанр;обкладинка;вага_г").append(nl);
+        sb.append("# AudioBook;...;жанр;диктор;тривалість_хв | Textbook;...;обкладинка;вага_г;предмет;клас").append(nl);
+        sb.append(LIBRARY_RECORD).append(SEPARATOR).append(escape(library.getName()))
+                .append(SEPARATOR).append(escape(library.getAddress())).append(nl);
+        for (LibraryItem item : library.getItems()) {
+            sb.append(formatItem(item)).append(nl);
         }
         BookStorage.writeSafely(path, sb.toString());
     }
 
     /**
-     * Перетворює об'єкт на рядок файлу.
+     * Перетворює позицію фонду на рядок файлу: тип, кількість примірників, атрибути книги.
      *
-     * @param book книга
+     * @param item позиція фонду
      * @return рядок з полями, розділеними {@code ;}
      */
-    static String formatLine(Book book) {
+    static String formatItem(LibraryItem item) {
         StringBuilder sb = new StringBuilder();
-        boolean first = true;
-        for (Object value : book.toFieldMap().values()) {
-            if (!first) {
+        int index = 0;
+        for (Object value : item.getBook().toFieldMap().values()) {
+            if (index > 0) {
                 sb.append(SEPARATOR);
             }
             sb.append(escape(String.valueOf(value)));
-            first = false;
+            if (index == 0) {
+                sb.append(SEPARATOR).append(item.getQuantity());
+            }
+            index++;
         }
         return sb.toString();
     }
 
     /**
-     * Розбирає рядок файлу та створює об'єкт відповідного класу.
+     * Встановлює назву й адресу бібліотеки з рядка {@code Library;назва;адреса}.
      *
-     * @param line рядок файлу
-     * @return створений об'єкт
-     * @throws IllegalArgumentException якщо рядок некоректний
+     * @param values поля рядка
+     * @param library бібліотека
+     * @throws IllegalArgumentException якщо кількість полів неправильна або значення порожні
      */
-    static Book parseLine(String line) {
-        List<String> values = split(line);
+    private static void readLibrary(List<String> values, Library library) {
+        if (values.size() != 3) {
+            throw new IllegalArgumentException("для запису Library очікується 3 поля, отримано " + values.size());
+        }
+        library.setName(values.get(1));
+        library.setAddress(values.get(2));
+    }
+
+    /**
+     * Зчитує кількість примірників (друге поле рядка книги).
+     *
+     * @param values поля рядка
+     * @return кількість примірників
+     * @throws IllegalArgumentException якщо значення не є цілим числом
+     */
+    private static int parseQuantity(List<String> values) {
+        String value = values.get(1).trim();
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("кількість примірників має бути цілим числом, отримано '" + value + "'");
+        }
+    }
+
+    /**
+     * Створює книгу з полів рядка (без кількості примірників).
+     *
+     * @param values поля рядка: тип, кількість, атрибути книги
+     * @return створена книга
+     * @throws IllegalArgumentException якщо тип невідомий, кількість полів неправильна або дані некоректні
+     */
+    static Book parseBook(List<String> values) {
         String type = values.get(0).trim();
         List<String> names = BookFactory.fieldNames(type);
-        if (values.size() != names.size()) {
-            throw new IllegalArgumentException("для типу " + type + " очікується " + names.size()
-                    + " полів, отримано " + values.size());
+        if (values.size() != names.size() + 1) {
+            throw new IllegalArgumentException("для типу " + type + " очікується " + (names.size() + 1)
+                    + " полів (з кількістю примірників), отримано " + values.size());
         }
         Map<String, String> fields = new LinkedHashMap<>();
         fields.put("type", type);
         for (int i = 1; i < names.size(); i++) {
-            fields.put(names.get(i), values.get(i));
+            fields.put(names.get(i), values.get(i + 1));
         }
         return BookFactory.create(fields);
     }

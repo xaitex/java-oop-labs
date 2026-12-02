@@ -8,50 +8,87 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Автотести JUnit 5 для текстового сховища (input.txt).
+ * Автотести JUnit 5 для текстового сховища бібліотеки (input.txt).
  */
 class TextFileStorageTest {
 
     @TempDir
     Path dir;
 
+    static Library sampleLibrary() {
+        Library library = new Library("Наукова бібліотека СумДУ", "м. Суми, вул. Римського-Корсакова, 2");
+        int quantity = 1;
+        for (Book book : BookFactoryTest.allTypes()) {
+            library.addNewBook(book, quantity++);
+        }
+        return library;
+    }
+
+    static void assertSameLibrary(Library expected, Library actual) {
+        assertEquals(expected.getName(), actual.getName());
+        assertEquals(expected.getAddress(), actual.getAddress());
+        assertEquals(expected.size(), actual.size());
+        for (int i = 0; i < expected.size(); i++) {
+            LibraryItem e = expected.getItems().get(i);
+            LibraryItem a = actual.getItems().get(i);
+            assertEquals(e.getBook().getClass(), a.getBook().getClass());
+            assertEquals(e.getBook(), a.getBook());
+            assertEquals(e.getQuantity(), a.getQuantity());
+        }
+    }
+
     @Test
-    void saveThenLoadShouldRestoreAllTypes() throws IOException {
+    void saveThenLoadShouldRestoreLibraryWithQuantities() throws IOException {
         TextFileStorage storage = new TextFileStorage(dir.resolve("input.txt"));
-        List<Book> books = BookFactoryTest.allTypes();
-        storage.save(books);
+        Library library = sampleLibrary();
+        storage.save(library);
         LoadResult result = storage.load();
         assertFalse(result.hasErrors());
-        assertEquals(books, result.books());
-        for (int i = 0; i < books.size(); i++) {
-            assertEquals(books.get(i).getClass(), result.books().get(i).getClass());
-        }
+        assertSameLibrary(library, result.library());
+        assertEquals(15, result.library().getTotalCopies());
     }
 
     @Test
     void savedFileShouldBeStableAfterSecondRoundTrip() throws IOException {
         Path file = dir.resolve("input.txt");
         TextFileStorage storage = new TextFileStorage(file);
-        storage.save(BookFactoryTest.allTypes());
+        storage.save(sampleLibrary());
         String first = Files.readString(file, StandardCharsets.UTF_8);
-        storage.save(storage.load().books());
+        storage.save(storage.load().library());
         assertEquals(first, Files.readString(file, StandardCharsets.UTF_8));
+        assertTrue(first.contains("Library;Наукова бібліотека СумДУ;м. Суми, вул. Римського-Корсакова, 2"));
+        assertTrue(first.contains("Textbook;5;Алгебра;"));
     }
 
     @Test
     void shouldEscapeSeparatorAndBackslash() throws IOException {
         TextFileStorage storage = new TextFileStorage(dir.resolve("input.txt"));
-        List<Book> books = new ArrayList<>();
-        books.add(new Book("Java; Part \\ 1", "A;B", 2000, 10.0, 10, Genre.OTHER));
-        storage.save(books);
-        assertEquals(books, storage.load().books());
-        assertEquals("Book;Java\\; Part \\\\ 1;A\\;B;2000;10.0;10;OTHER", TextFileStorage.formatLine(books.get(0)));
+        Library library = new Library("Бібліотека; філія \\ 1", "Суми");
+        library.addNewBook(new Book("Java; Part \\ 1", "A;B", 2000, 10.0, 10, Genre.OTHER), 2);
+        storage.save(library);
+        assertSameLibrary(library, storage.load().library());
+        assertEquals("Book;2;Java\\; Part \\\\ 1;A\\;B;2000;10.0;10;OTHER",
+                TextFileStorage.formatItem(library.getItems().get(0)));
+    }
+
+    @Test
+    void duplicateBooksInFileShouldBeMergedByAddNewBook() throws IOException {
+        Path file = dir.resolve("input.txt");
+        Files.writeString(file, String.join("\n",
+                "Library;Бібліотека;Суми",
+                "Book;3;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION",
+                "EBook;1;Clean Code;Robert Martin;2019;450.0;464;TECHNOLOGY;PDF;12.5",
+                "Book;2;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION"), StandardCharsets.UTF_8);
+        LoadResult result = new TextFileStorage(file).load();
+        assertFalse(result.hasErrors());
+        assertEquals(2, result.library().size());
+        assertEquals(5, result.library().getItems().get(0).getQuantity());
+        assertEquals(6, result.library().getTotalCopies());
     }
 
     @Test
@@ -59,33 +96,50 @@ class TextFileStorageTest {
         Path file = dir.resolve("input.txt");
         Files.writeString(file, String.join("\n",
                 "﻿# коментар",
-                "",
-                "Book;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION",
-                "Magazine;X;Y;2020;1.0;1;OTHER",
-                "EBook;A;B;2019;abc;100;SCIENCE;PDF;1.0",
-                "PaperBook;A;B;2019;10.0;100;HISTORY;HARDCOVER",
-                "Textbook;A;B;2019;10.0;100;SCIENCE;SOFT;100;Фізика;7",
-                "AudioBook;A;B;2019;10.0;100;FANTASY;Диктор;0",
-                "AudioBook;Інститут;Стівен Кінг;2019;399.0;576;FANTASY;Олексій Богданович;1145",
-                "Book;A;B;2000;1.0;1;OTHER\\"), StandardCharsets.UTF_8);
+                "Library;Бібліотека СумДУ;Суми",
+                "Book;3;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION",
+                "Magazine;1;X;Y;2020;1.0;1;OTHER",
+                "Book;три;A;B;2000;1.0;1;OTHER",
+                "Book;0;A;B;2000;1.0;1;OTHER",
+                "Book;A;B;2000;1.0;1;OTHER",
+                "EBook;1;A;B;2019;abc;100;SCIENCE;PDF;1.0",
+                "Library;Інша;Київ",
+                "AudioBook;2;Інститут;Стівен Кінг;2019;399.0;576;FANTASY;Олексій Богданович;1145",
+                "Book;1;A;B;2000;1.0;1;OTHER\\"), StandardCharsets.UTF_8);
         LoadResult result = new TextFileStorage(file).load();
-        assertEquals(2, result.books().size());
-        assertInstanceOf(AudioBook.class, result.books().get(1));
-        assertEquals(6, result.errors().size());
-        assertTrue(result.errors().get(0).startsWith("Рядок 4:"));
-        assertTrue(result.errors().get(0).contains("Magazine"));
-        assertTrue(result.errors().get(1).contains("price"));
-        assertTrue(result.errors().get(2).contains("очікується 9 полів, отримано 8"));
-        assertTrue(result.errors().get(3).contains("HARDCOVER, PAPERBACK"));
-        assertTrue(result.errors().get(4).contains("Тривалість"));
+        Library library = result.library();
+        assertEquals("Бібліотека СумДУ", library.getName());
+        assertEquals(2, library.size());
+        assertEquals(5, library.getTotalCopies());
+        List<String> errors = result.errors();
+        assertEquals(7, errors.size());
+        assertTrue(errors.get(0).startsWith("Рядок 4:") && errors.get(0).contains("Magazine"));
+        assertTrue(errors.get(1).contains("кількість примірників має бути цілим числом"));
+        assertTrue(errors.get(2).contains("більшою за 0"));
+        assertTrue(errors.get(3).contains("очікується 8 полів"));
+        assertTrue(errors.get(4).contains("price"));
+        assertTrue(errors.get(5).contains("дані бібліотеки вже задано"));
+        assertTrue(errors.get(6).startsWith("Рядок 11:"));
     }
 
     @Test
-    void emptyFileShouldGiveEmptyCollection() throws IOException {
+    void fileWithoutLibraryRecordShouldUseDefaults() throws IOException {
+        Path file = dir.resolve("input.txt");
+        Files.writeString(file, "Book;1;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION\nLibrary;;Суми\n",
+                StandardCharsets.UTF_8);
+        LoadResult result = new TextFileStorage(file).load();
+        assertEquals(Library.DEFAULT_NAME, result.library().getName());
+        assertEquals(Library.DEFAULT_ADDRESS, result.library().getAddress());
+        assertEquals(1, result.library().size());
+        assertEquals(1, result.errors().size());
+    }
+
+    @Test
+    void emptyFileShouldGiveEmptyLibrary() throws IOException {
         Path file = dir.resolve("input.txt");
         Files.writeString(file, "", StandardCharsets.UTF_8);
         LoadResult result = new TextFileStorage(file).load();
-        assertTrue(result.books().isEmpty());
+        assertTrue(result.library().isEmpty());
         assertFalse(result.hasErrors());
     }
 

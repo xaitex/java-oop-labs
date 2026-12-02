@@ -5,10 +5,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.List;
 
 /**
- * Спільний інтерфейс сховищ, що зберігають колекцію книг у файлі.
+ * Спільний інтерфейс сховищ, що зберігають бібліотеку (назву, адресу та книги з кількістю примірників) у файлі.
  * Реалізації: {@link TextFileStorage} (input.txt) та {@link JsonFileStorage} (input.json).
  */
 public interface BookStorage {
@@ -21,22 +20,23 @@ public interface BookStorage {
     Path getPath();
 
     /**
-     * Зчитує файл і створює об'єкти відповідних класів.
+     * Зчитує файл і відновлює бібліотеку: створює об'єкти відповідних класів і додає їх
+     * методом {@link Library#addNewBook(Book, int)}, тож однакові записи об'єднуються.
      * Некоректні записи пропускаються, а опис помилки додається до результату.
      *
-     * @return прочитані об'єкти та список повідомлень про пропущені записи
+     * @return бібліотека та список повідомлень про пропущені записи
      * @throws IOException якщо файл не вдалося прочитати
      * @throws IllegalArgumentException якщо структура файлу пошкоджена настільки, що його неможливо розібрати
      */
     LoadResult load() throws IOException;
 
     /**
-     * Записує всі об'єкти колекції у файл, повністю замінюючи його попередній вміст.
+     * Записує бібліотеку у файл, повністю замінюючи його попередній вміст.
      *
-     * @param books колекція книг
+     * @param library бібліотека
      * @throws IOException якщо файл не вдалося записати
      */
-    void save(List<Book> books) throws IOException;
+    void save(Library library) throws IOException;
 
     /**
      * Безпечно замінює вміст файлу: спочатку записує тимчасовий файл, а потім переміщує його на місце
