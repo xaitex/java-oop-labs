@@ -2,6 +2,7 @@ package ua.edu.sumdu.j2se.pr4;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -204,6 +205,27 @@ public class Library {
             books.add(item.getBook());
         }
         Collections.sort(books);
+        return books;
+    }
+
+    /**
+     * Повертає всі книги бібліотеки, відсортовані за заданим критерієм (інтерфейс {@link Comparator},
+     * наприклад один з анонімних класів {@link BookComparators}). Сортується новий список методом
+     * {@link Collections#sort(List, Comparator)}, тому фонд бібліотеки не змінюється. Сортування стабільне.
+     *
+     * @param comparator критерій сортування
+     * @return новий відсортований список книг (порожній, якщо бібліотека порожня)
+     * @throws IllegalArgumentException якщо {@code comparator} дорівнює null
+     */
+    public List<Book> getSortedBooks(Comparator<Book> comparator) {
+        if (comparator == null) {
+            throw new IllegalArgumentException("Критерій сортування (Comparator) не може бути null");
+        }
+        List<Book> books = new ArrayList<>();
+        for (LibraryItem item : items) {
+            books.add(item.getBook());
+        }
+        Collections.sort(books, comparator);
         return books;
     }
 
