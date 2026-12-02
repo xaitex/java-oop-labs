@@ -1,6 +1,8 @@
 package ua.edu.sumdu.j2se.pr4;
 
+import java.text.Collator;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -9,8 +11,19 @@ import java.util.Objects;
  * Об'єкт класу Book створити неможливо: у програмі існують лише конкретні види книг
  * ({@link EBook}, {@link PaperBook}, {@link AudioBook}, {@link Textbook}), а цей клас містить
  * їхні спільні атрибути, валідацію та поведінку.
+ * <p>
+ * Клас реалізує інтерфейс {@link Comparable}: природний порядок книг - за назвою
+ * (див. {@link #compareTo(Book)}), тому список книг можна відсортувати методом
+ * {@code Collections.sort(...)} або {@code List.sort(null)}.
  */
-public abstract class Book {
+public abstract class Book implements Comparable<Book> {
+
+    /**
+     * Правила порівняння рядків за українським алфавітом (і, ї, є, ґ стоять на своїх місцях,
+     * великі й малі літери спочатку вважаються однаковими).
+     */
+    private static final Collator TITLE_ORDER = Collator.getInstance(Locale.forLanguageTag("uk-UA"));
+
     private String title;
     private String author;
     private int year;
@@ -243,5 +256,42 @@ public abstract class Book {
     @Override
     public int hashCode() {
         return Objects.hash(title, author, year, price, pages, genre);
+    }
+
+    /**
+     * Порівнює книги для сортування. Критерій сортування - назва книги (атрибут базового класу),
+     * яка порівнюється за українським алфавітом без урахування регістру.
+     * Щоб порядок був однозначним, книги з однаковою назвою додатково впорядковуються
+     * за точним написанням назви, потім за автором, роком видання та назвою класу.
+     * Якщо всі ці значення збігаються, метод повертає 0, а стабільне сортування
+     * ({@code Collections.sort}) зберігає початковий порядок таких книг.
+     * Примітка: результат 0 не означає рівність за {@link #equals(Object)}, бо ціна,
+     * кількість сторінок і поля похідних класів у сортуванні не враховуються.
+     *
+     * @param other книга, з якою порівнюється поточна (не null)
+     * @return від'ємне число, 0 або додатне число, якщо поточна книга має стояти
+     *         відповідно раніше, на тому самому місці або пізніше за other
+     * @throws NullPointerException якщо other дорівнює null (вимога контракту Comparable)
+     */
+    @Override
+    public int compareTo(Book other) {
+        Objects.requireNonNull(other, "Книга для порівняння не може бути null");
+        int result = TITLE_ORDER.compare(title, other.title);
+        if (result == 0) {
+            result = title.compareTo(other.title);
+        }
+        if (result == 0) {
+            result = TITLE_ORDER.compare(author, other.author);
+        }
+        if (result == 0) {
+            result = author.compareTo(other.author);
+        }
+        if (result == 0) {
+            result = Integer.compare(year, other.year);
+        }
+        if (result == 0) {
+            result = getClass().getSimpleName().compareTo(other.getClass().getSimpleName());
+        }
+        return result;
     }
 }
