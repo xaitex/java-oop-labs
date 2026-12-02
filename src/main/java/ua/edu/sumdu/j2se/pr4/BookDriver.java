@@ -122,6 +122,7 @@ public class BookDriver {
             System.out.println("4. За ціною (діапазон)");
             System.out.println("5. За жанром");
             System.out.println("6. За видом книги (типом об'єкта)");
+            System.out.println("7. За UUID (унікальним ідентифікатором)");
             System.out.println("0. Повернутися до головного меню");
             System.out.print("Оберіть критерій пошуку: ");
             String choice = scanner.nextLine().trim();
@@ -162,9 +163,37 @@ public class BookDriver {
                     printSearchResults(library.searchByType(type), "тип " + type.getSimpleName());
                     break;
                 }
+                case "7":
+                    searchByUuid(scanner, library);
+                    break;
                 default:
-                    System.out.println("Помилка: невідомий критерій! Введіть число від 0 до 6.");
+                    System.out.println("Помилка: невідомий критерій! Введіть число від 0 до 7.");
             }
+        }
+    }
+
+    /**
+     * Пошук за UUID: зчитує рядок, перетворює його на {@link java.util.UUID} ({@link UuidParser})
+     * і шукає книгу методом {@link Library#findByUuid(java.util.UUID)}. Виводить повну інформацію
+     * про знайдену книгу або повідомлення «не знайдено». Некоректний формат UUID не завершує програму:
+     * виводиться повідомлення про помилку, і користувач повертається до підменю пошуку.
+     *
+     * @param scanner джерело введення
+     * @param library бібліотека
+     */
+    private static void searchByUuid(Scanner scanner, Library library) {
+        System.out.print("Введіть UUID книги: ");
+        String text = scanner.nextLine();
+        try {
+            LibraryItem item = library.findByUuid(UuidParser.parse(text));
+            if (item == null) {
+                System.out.println("Книгу з UUID " + text.trim() + " не знайдено.");
+            } else {
+                System.out.println("Знайдено книгу [" + item.getBook().getType() + "]:");
+                System.out.println(item);
+            }
+        } catch (IllegalArgumentException e) {
+            System.out.println("Помилка: " + e.getMessage());
         }
     }
 
@@ -248,10 +277,10 @@ public class BookDriver {
      */
     private static void printHeader() {
         System.out.println("==============================================");
-        System.out.println(" Практична робота №15 (Варіант 2)");
-        System.out.println(" Lambda expressions (Comparator через лямбда-вирази)");
+        System.out.println(" Практична робота №16 (Варіант 2)");
+        System.out.println(" UUID + інтерфейс Identifiable, пошук за UUID");
         System.out.println(" Library -> ArrayList<LibraryItem> (книга + кількість)");
-        System.out.println(" abstract Book implements Comparable<Book> (за назвою)");
+        System.out.println(" abstract Book implements Comparable<Book>, Identifiable (UUID)");
         System.out.println(" Comparator<Book>: 5 лямбда-виразів (пункт меню 4)");
         System.out.println(" Book -> EBook, PaperBook, AudioBook");
         System.out.println(" PaperBook -> Textbook");
@@ -382,6 +411,7 @@ public class BookDriver {
                 int total = library.addNewBook(book, quantity);
                 if (total == quantity) {
                     System.out.println("Додано нову книгу: " + book + ", примірників: " + total);
+                    System.out.println("UUID нової книги: " + book.getUuid());
                 } else {
                     System.out.println("Така книга вже є в бібліотеці - кількість примірників збільшено на "
                             + quantity + " (тепер " + total + ").");
