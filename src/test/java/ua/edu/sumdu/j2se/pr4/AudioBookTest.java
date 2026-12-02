@@ -1,6 +1,7 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -30,25 +31,59 @@ class AudioBookTest {
 
     @Test
     void shouldRejectInvalidOwnFields() {
-        assertThrows(IllegalArgumentException.class, () -> new AudioBook("A", "B", 2000, 10.0, 10,
-                Genre.OTHER, "  ", 60));
-        assertThrows(IllegalArgumentException.class, () -> new AudioBook("A", "B", 2000, 10.0, 10,
-                Genre.OTHER, null, 60));
-        assertThrows(IllegalArgumentException.class, () -> new AudioBook("A", "B", 2000, 10.0, 10,
-                Genre.OTHER, "N", 0));
-        assertThrows(IllegalArgumentException.class, () -> new AudioBook("A", "B", 2000, 10.0, 10,
-                Genre.OTHER, "N", 6001));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new AudioBook("A", "B", 2000, 10.0, 10, Genre.OTHER, "  ", 60);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new AudioBook("A", "B", 2000, 10.0, 10, Genre.OTHER, null, 60);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new AudioBook("A", "B", 2000, 10.0, 10, Genre.OTHER, "N", 0);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new AudioBook("A", "B", 2000, 10.0, 10, Genre.OTHER, "N", 6001);
+            }
+        });
         AudioBook book = create();
-        assertThrows(IllegalArgumentException.class, () -> book.setDurationMinutes(-1));
-        assertThrows(IllegalArgumentException.class, () -> book.setNarrator(""));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                book.setDurationMinutes(-1);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                book.setNarrator("");
+            }
+        });
     }
 
     @Test
     void shouldValidateBaseFieldsThroughSuperConstructor() {
-        assertThrows(IllegalArgumentException.class, () -> new AudioBook("", "B", 2000, 10.0, 10,
-                Genre.OTHER, "N", 60));
-        assertThrows(IllegalArgumentException.class, () -> new AudioBook("A", "B", 1000, 10.0, 10,
-                Genre.OTHER, "N", 60));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new AudioBook("", "B", 2000, 10.0, 10, Genre.OTHER, "N", 60);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new AudioBook("A", "B", 1000, 10.0, 10, Genre.OTHER, "N", 60);
+            }
+        });
     }
 
     @Test

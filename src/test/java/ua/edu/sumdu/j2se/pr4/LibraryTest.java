@@ -2,6 +2,7 @@ package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import java.util.List;
 import java.util.Map;
@@ -66,11 +67,36 @@ class LibraryTest {
 
     @Test
     void shouldRejectInvalidArguments() {
-        assertThrows(IllegalArgumentException.class, () -> library.addNewBook(null, 1));
-        assertThrows(IllegalArgumentException.class, () -> library.addNewBook(kobzar(), 0));
-        assertThrows(IllegalArgumentException.class, () -> library.addNewBook(kobzar(), -5));
-        assertThrows(IllegalArgumentException.class, () -> new Library(" ", "адреса"));
-        assertThrows(IllegalArgumentException.class, () -> new Library("Назва", null));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                library.addNewBook(null, 1);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                library.addNewBook(kobzar(), 0);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                library.addNewBook(kobzar(), -5);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new Library(" ", "адреса");
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new Library("Назва", null);
+            }
+        });
         assertTrue(library.isEmpty());
     }
 
@@ -78,8 +104,18 @@ class LibraryTest {
     void shouldNotExceedMaxQuantity() {
         library.addNewBook(kobzar(), Library.MAX_QUANTITY - 1);
         assertEquals(Library.MAX_QUANTITY, library.addNewBook(kobzar(), 1));
-        assertThrows(IllegalArgumentException.class, () -> library.addNewBook(kobzar(), 1));
-        assertThrows(IllegalArgumentException.class, () -> library.addNewBook(kobzar(), Integer.MAX_VALUE));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                library.addNewBook(kobzar(), 1);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                library.addNewBook(kobzar(), Integer.MAX_VALUE);
+            }
+        });
         assertEquals(Library.MAX_QUANTITY, library.getQuantity(kobzar()));
     }
 
@@ -87,8 +123,18 @@ class LibraryTest {
     void getItemsShouldBeReadOnly() {
         library.addNewBook(kobzar(), 1);
         List<LibraryItem> items = library.getItems();
-        assertThrows(UnsupportedOperationException.class, () -> items.clear());
-        assertThrows(UnsupportedOperationException.class, () -> items.add(items.get(0)));
+        assertThrows(UnsupportedOperationException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                items.clear();
+            }
+        });
+        assertThrows(UnsupportedOperationException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                items.add(items.get(0));
+            }
+        });
         assertEquals(1, library.size());
     }
 

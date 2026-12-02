@@ -1,6 +1,7 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -13,16 +14,39 @@ class BookTest {
     void shouldThrowExceptionWhenInvalidValueInSetter() {
         Book book = new SimpleBook("Кобзар", "Тарас Шевченко", 2020, 350.0, 720);
 
-        assertThrows(IllegalArgumentException.class, () -> book.setPrice(-10.0));
-        assertThrows(IllegalArgumentException.class, () -> book.setPages(0));
-        assertThrows(IllegalArgumentException.class, () -> book.setYear(1200));
-        assertThrows(IllegalArgumentException.class, () -> book.setTitle("  "));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                book.setPrice(-10.0);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                book.setPages(0);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                book.setYear(1200);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                book.setTitle("  ");
+            }
+        });
     }
 
     @Test
     void shouldThrowExceptionWhenInvalidConstructorData() {
-        assertThrows(IllegalArgumentException.class, () -> {
-            new SimpleBook("", "George Orwell", 1949, -50.0, -5);
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                new SimpleBook("", "George Orwell", 1949, -50.0, -5);
+            }
         });
     }
 
@@ -41,8 +65,18 @@ class BookTest {
     void genreShouldDefaultToOtherAndRejectNull() {
         Book book = new SimpleBook("A", "B", 2000, 10.0, 10);
         assertEquals(Genre.OTHER, book.getGenre());
-        assertThrows(IllegalArgumentException.class, () -> book.setGenre(null));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                book.setGenre(null);
+            }
+        });
         assertThrows(IllegalArgumentException.class,
-                () -> new SimpleBook("A", "B", 2000, 10.0, 10, null));
+                new Executable() {
+                    @Override
+                    public void execute() throws Throwable {
+                        new SimpleBook("A", "B", 2000, 10.0, 10, null);
+                    }
+                });
     }
 }

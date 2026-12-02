@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
@@ -15,7 +16,8 @@ import java.util.Scanner;
  * Драйвер-клас із консольним меню для роботи з бібліотекою.
  * Ієрархія: абстрактний {@link Book} -> {@link EBook}, {@link PaperBook}, {@link AudioBook};
  * {@link PaperBook} -> {@link Textbook}. Клас {@link Book} реалізує {@link Comparable},
- * тому пункт меню 4 виводить книги, відсортовані за назвою.
+ * а альтернативні критерії сортування задано анонімними внутрішніми класами, що реалізують
+ * {@link Comparator} (див. {@link BookComparators}); пункт меню 4 відкриває підменю вибору критерію.
  * Книги всіх видів зберігаються в класі-контейнері {@link Library} (агрегація),
  * який містить список {@code ArrayList<LibraryItem>} з кількістю примірників кожної книги.
  * Під час запуску бібліотека заповнюється даними з файлу (input.txt або input.json)
@@ -91,7 +93,7 @@ public class BookDriver {
                     printAllBooks(library);
                     break;
                 case "4":
-                    printSortedBooks(library);
+                    sortMenu(scanner, library);
                     break;
                 case "5":
                     System.out.println("Завершення роботи програми...");
@@ -246,10 +248,11 @@ public class BookDriver {
      */
     private static void printHeader() {
         System.out.println("==============================================");
-        System.out.println(" Практична робота №13 (Варіант 2)");
-        System.out.println(" Abstract classes, interfaces, interface Comparable");
+        System.out.println(" Практична робота №14 (Варіант 2)");
+        System.out.println(" Inner classes, interface Comparator");
         System.out.println(" Library -> ArrayList<LibraryItem> (книга + кількість)");
         System.out.println(" abstract Book implements Comparable<Book> (за назвою)");
+        System.out.println(" Comparator<Book>: 5 анонімних внутрішніх класів (пункт меню 4)");
         System.out.println(" Book -> EBook, PaperBook, AudioBook");
         System.out.println(" PaperBook -> Textbook");
         System.out.println(" Виконав: Бруяка Віталій, група ІН-42");
@@ -491,15 +494,68 @@ public class BookDriver {
     }
 
     /**
-     * Пункт меню 4: отримує список усіх книг, сортує його за допомогою інтерфейсу {@link Comparable}
-     * (метод {@link Library#getSortedBooks()}, критерій - назва книги) і виводить результат.
+     * Пункт меню 4: підменю вибору критерію сортування. Кожному пункту відповідає анонімний внутрішній
+     * клас, що реалізує {@link Comparator} (див. {@link BookComparators}). Після виведення
+     * відсортованого списку підменю показується знову, щоб можна було порівняти кілька критеріїв поспіль;
+     * пункт 0 повертає до головного меню. Некоректне введення не завершує програму.
+     *
+     * @param scanner джерело введення
+     * @param library бібліотека
+     * @throws NoSuchElementException якщо введення закінчилося (кінець потоку)
+     */
+    private static void sortMenu(Scanner scanner, Library library) {
+        boolean inMenu = true;
+        while (inMenu) {
+            System.out.println("\n--- Сортування книг ---");
+            System.out.println("Оберіть критерій сортування:");
+            System.out.println("1. За назвою (А-Я)");
+            System.out.println("2. За автором (А-Я)");
+            System.out.println("3. За роком видання (спочатку найновіші)");
+            System.out.println("4. За ціною (від найдешевшої)");
+            System.out.println("5. За видом книги (А-Я)");
+            System.out.println("0. Повернутися в головне меню");
+            System.out.print("Ваш вибір: ");
+            String choice = scanner.nextLine().trim();
+
+            switch (choice) {
+                case "1":
+                    printSortedBooks(library, BookComparators.BY_TITLE, "за назвою (А-Я)");
+                    break;
+                case "2":
+                    printSortedBooks(library, BookComparators.BY_AUTHOR, "за автором (А-Я)");
+                    break;
+                case "3":
+                    printSortedBooks(library, BookComparators.BY_YEAR_DESC,
+                            "за роком видання (спочатку найновіші)");
+                    break;
+                case "4":
+                    printSortedBooks(library, BookComparators.BY_PRICE_ASC, "за ціною (від найдешевшої)");
+                    break;
+                case "5":
+                    printSortedBooks(library, BookComparators.BY_TYPE, "за видом книги (А-Я)");
+                    break;
+                case "0":
+                    inMenu = false;
+                    break;
+                default:
+                    System.out.println("Помилка: невідомий критерій сортування! Введіть число від 0 до 5.");
+            }
+        }
+    }
+
+    /**
+     * Отримує список усіх книг, відсортований за заданим критерієм
+     * (метод {@link Library#getSortedBooks(Comparator)}), і виводить його.
      * Фонд бібліотеки при цьому не змінюється.
      *
-     * @param library бібліотека
+     * @param library     бібліотека
+     * @param comparator  критерій сортування (анонімний клас з {@link BookComparators})
+     * @param description опис критерію для заголовка
      */
-    private static void printSortedBooks(Library library) {
-        System.out.println("\n=== Книги бібліотеки «" + library.getName() + "», відсортовані за назвою ===");
-        List<Book> sorted = library.getSortedBooks();
+    private static void printSortedBooks(Library library, Comparator<Book> comparator,
+                                         String description) {
+        System.out.println("\n=== Книги бібліотеки «" + library.getName() + "», відсортовані " + description + " ===");
+        List<Book> sorted = library.getSortedBooks(comparator);
         if (sorted.isEmpty()) {
             System.out.println("У бібліотеці немає жодної книги - сортувати нічого.");
             return;
@@ -509,8 +565,7 @@ public class BookDriver {
             System.out.println((i + 1) + ". [" + book.getType() + "] " + book + ", примірників: "
                     + library.getQuantity(book));
         }
-        System.out.println("Відсортовано книг: " + sorted.size()
-                + " (за назвою в порядку українського алфавіту; порядок у бібліотеці не змінено).");
+        System.out.println("Відсортовано книг: " + sorted.size() + " (порядок у бібліотеці не змінено).");
     }
 
     /**

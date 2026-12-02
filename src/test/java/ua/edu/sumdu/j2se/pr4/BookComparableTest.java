@@ -1,6 +1,7 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -43,7 +44,12 @@ class BookComparableTest {
         Map<String, String> fields = new LinkedHashMap<>();
         fields.put("type", "Book");
         fields.put("title", "Кобзар");
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> BookFactory.create(fields));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                BookFactory.create(fields);
+            }
+        });
         assertTrue(e.getMessage().contains("абстрактний клас"));
     }
 
@@ -107,7 +113,12 @@ class BookComparableTest {
                 }
             }
         }
-        assertThrows(NullPointerException.class, () -> titled("A").compareTo(null));
+        assertThrows(NullPointerException.class, new Executable() {
+            @Override
+            public void execute() throws Throwable {
+                titled("A").compareTo(null);
+            }
+        });
     }
 
     @Test
