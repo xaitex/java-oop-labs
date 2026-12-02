@@ -1,5 +1,6 @@
 package ua.edu.sumdu.j2se.pr4;
 
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -92,6 +93,19 @@ public class Textbook extends PaperBook {
             return "базова школа";
         }
         return "профільна школа";
+    }
+
+    /**
+     * Повертає поля для збереження у файл: поля паперової книги плюс предмет і клас.
+     *
+     * @return упорядкована мапа полів об'єкта
+     */
+    @Override
+    public Map<String, Object> toFieldMap() {
+        Map<String, Object> fields = super.toFieldMap();
+        fields.put("subject", subject);
+        fields.put("gradeLevel", gradeLevel);
+        return fields;
     }
 
     /**

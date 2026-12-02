@@ -1,5 +1,6 @@
 package ua.edu.sumdu.j2se.pr4;
 
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -72,6 +73,19 @@ public class EBook extends Book {
                     "Розмір файлу має бути більшим за 0 і не більшим за " + (int) MAX_SIZE_MB + " МБ!");
         }
         this.fileSizeMb = fileSizeMb;
+    }
+
+    /**
+     * Повертає поля для збереження у файл: поля базового класу плюс формат і розмір файлу.
+     *
+     * @return упорядкована мапа полів об'єкта
+     */
+    @Override
+    public Map<String, Object> toFieldMap() {
+        Map<String, Object> fields = super.toFieldMap();
+        fields.put("fileFormat", fileFormat.name());
+        fields.put("fileSizeMb", fileSizeMb);
+        return fields;
     }
 
     /**
