@@ -16,7 +16,7 @@ import java.util.Scanner;
  * Драйвер-клас із консольним меню для роботи з бібліотекою.
  * Ієрархія: абстрактний {@link Book} -> {@link EBook}, {@link PaperBook}, {@link AudioBook};
  * {@link PaperBook} -> {@link Textbook}. Клас {@link Book} реалізує {@link Comparable},
- * а альтернативні критерії сортування задано анонімними внутрішніми класами, що реалізують
+ * а альтернативні критерії сортування задано лямбда-виразами, що реалізують
  * {@link Comparator} (див. {@link BookComparators}); пункт меню 4 відкриває підменю вибору критерію.
  * Книги всіх видів зберігаються в класі-контейнері {@link Library} (агрегація),
  * який містить список {@code ArrayList<LibraryItem>} з кількістю примірників кожної книги.
@@ -248,11 +248,11 @@ public class BookDriver {
      */
     private static void printHeader() {
         System.out.println("==============================================");
-        System.out.println(" Практична робота №14 (Варіант 2)");
-        System.out.println(" Inner classes, interface Comparator");
+        System.out.println(" Практична робота №15 (Варіант 2)");
+        System.out.println(" Lambda expressions (Comparator через лямбда-вирази)");
         System.out.println(" Library -> ArrayList<LibraryItem> (книга + кількість)");
         System.out.println(" abstract Book implements Comparable<Book> (за назвою)");
-        System.out.println(" Comparator<Book>: 5 анонімних внутрішніх класів (пункт меню 4)");
+        System.out.println(" Comparator<Book>: 5 лямбда-виразів (пункт меню 4)");
         System.out.println(" Book -> EBook, PaperBook, AudioBook");
         System.out.println(" PaperBook -> Textbook");
         System.out.println(" Виконав: Бруяка Віталій, група ІН-42");
@@ -494,8 +494,8 @@ public class BookDriver {
     }
 
     /**
-     * Пункт меню 4: підменю вибору критерію сортування. Кожному пункту відповідає анонімний внутрішній
-     * клас, що реалізує {@link Comparator} (див. {@link BookComparators}). Після виведення
+     * Пункт меню 4: підменю вибору критерію сортування. Кожному пункту відповідає лямбда-вираз,
+     * що реалізує {@link Comparator} (див. {@link BookComparators}). Після виведення
      * відсортованого списку підменю показується знову, щоб можна було порівняти кілька критеріїв поспіль;
      * пункт 0 повертає до головного меню. Некоректне введення не завершує програму.
      *
@@ -549,7 +549,7 @@ public class BookDriver {
      * Фонд бібліотеки при цьому не змінюється.
      *
      * @param library     бібліотека
-     * @param comparator  критерій сортування (анонімний клас з {@link BookComparators})
+     * @param comparator  критерій сортування (лямбда-вираз з {@link BookComparators})
      * @param description опис критерію для заголовка
      */
     private static void printSortedBooks(Library library, Comparator<Book> comparator,
