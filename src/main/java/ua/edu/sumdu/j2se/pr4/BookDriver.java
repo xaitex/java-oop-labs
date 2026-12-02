@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -20,6 +21,9 @@ import java.util.Scanner;
  * Під час запуску бібліотека заповнюється даними з файлу (input.txt або input.json)
  * через метод {@link Library#addNewBook(Book, int)}, а під час завершення роботи
  * її актуальний стан записується назад у той самий файл.
+ * Практична робота №12: шлях до конфігураційного файлу бази даних (db.properties) передається
+ * через аргументи командного рядка; кожна книга, створена через меню, додатково записується
+ * в таблицю {@code books} бази даних класом {@link BookRepository}.
  */
 public class BookDriver {
 
@@ -37,19 +41,20 @@ public class BookDriver {
     /**
      * Точка входу в програму.
      *
-     * @param args аргументи командного рядка (не використовуються)
+     * @param args аргументи командного рядка: args[0] - шлях до конфігураційного файлу бази даних
      */
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in, "UTF-8");
         scanner.useLocale(Locale.US);
         printHeader();
+        BookRepository repository = openRepository(args);
 
         try {
             BookStorage storage = chooseStorage(scanner);
             LoadResult loaded = loadLibrary(storage);
             Library library = loaded.library();
             try {
-                runMenu(scanner, library);
+                runMenu(scanner, library, repository);
             } catch (NoSuchElementException e) {
                 System.out.println("\nВведення завершено - завершення роботи програми...");
             }
@@ -57,7 +62,78 @@ public class BookDriver {
         } catch (NoSuchElementException e) {
             System.out.println("\nВведення завершено до вибору файлу - програму зупинено без змін у файлах.");
         }
+        closeRepository(repository);
         scanner.close();
+    }
+
+    /**
+     * Зчитує параметри підключення з файлу, шлях до якого переданий у args[0], і підключається до бази даних.
+     * Якщо шлях не передано або підключитися не вдалося, програма працює далі без бази даних.
+     *
+     * @param args аргументи командного рядка
+     * @return сховище в базі даних або null, якщо база даних недоступна
+     */
+    private static BookRepository openRepository(String[] args) {
+        if (args.length == 0) {
+            System.out.println("Шлях до конфігураційного файлу бази даних не передано (java ... BookDriver db.properties)"
+                    + " - книги не зберігатимуться в базі даних.");
+            return null;
+        }
+        Path configFile = Paths.get(args[0]);
+        try {
+            DatabaseConfig config = DatabaseConfig.load(configFile);
+            BookRepository repository = new BookRepository(config);
+            System.out.println("Підключено до бази даних: " + config.url() + " (користувач " + config.user()
+                    + ", записів у таблиці books: " + repository.count() + ").");
+            return repository;
+        } catch (IOException e) {
+            System.out.println("Не вдалося прочитати конфігураційний файл '" + configFile + "': " + e);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Некоректний конфігураційний файл '" + configFile + "': " + e.getMessage());
+        } catch (SQLException e) {
+            System.out.println("Помилка підключення до бази даних: " + e.getMessage()
+                    + " (SQLState " + e.getSQLState() + ").");
+        }
+        System.out.println("Програма працюватиме без бази даних.");
+        return null;
+    }
+
+    /**
+     * Записує створену книгу в базу даних (якщо підключення є) і повідомляє результат.
+     *
+     * @param repository сховище в базі даних або null
+     * @param book       створена книга
+     * @param quantity   кількість доданих примірників
+     */
+    private static void saveToDatabase(BookRepository repository, Book book, int quantity) {
+        if (repository == null) {
+            return;
+        }
+        try {
+            long id = repository.insert(book, quantity);
+            System.out.println("Запис збережено в базі даних: таблиця books, id = " + id + ", type = "
+                    + book.getClass().getSimpleName() + ".");
+        } catch (SQLException e) {
+            System.out.println("Помилка запису в базу даних: " + e.getMessage() + " (SQLState " + e.getSQLState()
+                    + "). Книгу додано лише до бібліотеки.");
+        }
+    }
+
+    /**
+     * Закриває підключення до бази даних.
+     *
+     * @param repository сховище в базі даних або null
+     */
+    private static void closeRepository(BookRepository repository) {
+        if (repository == null) {
+            return;
+        }
+        try {
+            repository.close();
+            System.out.println("Підключення до бази даних закрито.");
+        } catch (SQLException e) {
+            System.out.println("Помилка під час закриття підключення до бази даних: " + e.getMessage());
+        }
     }
 
     /**
@@ -65,9 +141,10 @@ public class BookDriver {
      *
      * @param scanner джерело введення
      * @param library бібліотека
+     * @param repository сховище в базі даних або null
      * @throws NoSuchElementException якщо введення закінчилося (кінець потоку)
      */
-    private static void runMenu(Scanner scanner, Library library) {
+    private static void runMenu(Scanner scanner, Library library, BookRepository repository) {
         boolean running = true;
         while (running) {
             System.out.println("\n=== ГОЛОВНЕ МЕНЮ ===");
@@ -83,7 +160,7 @@ public class BookDriver {
                     searchMenu(scanner, library);
                     break;
                 case "2":
-                    addBookMenu(scanner, library);
+                    addBookMenu(scanner, library, repository);
                     break;
                 case "3":
                     printAllBooks(library);
@@ -241,9 +318,9 @@ public class BookDriver {
      */
     private static void printHeader() {
         System.out.println("==============================================");
-        System.out.println(" Практична робота №11 (Варіант 2)");
-        System.out.println(" Колекції, агрегація, класи-обгортки");
-        System.out.println(" Library -> ArrayList<LibraryItem> (книга + кількість)");
+        System.out.println(" Практична робота №12 (Варіант 2)");
+        System.out.println(" Збереження даних у базі даних (JDBC)");
+        System.out.println(" Library -> ArrayList<LibraryItem>, таблиця books (MySQL)");
         System.out.println(" Book -> EBook, PaperBook, AudioBook");
         System.out.println(" PaperBook -> Textbook");
         System.out.println(" Виконав: Бруяка Віталій, група ІН-42");
@@ -342,8 +419,9 @@ public class BookDriver {
      *
      * @param scanner джерело введення
      * @param library бібліотека
+     * @param repository сховище в базі даних або null (тоді книга в базу даних не записується)
      */
-    private static void addBookMenu(Scanner scanner, Library library) {
+    private static void addBookMenu(Scanner scanner, Library library, BookRepository repository) {
         while (true) {
             System.out.println("\n--- Додавання книги до бібліотеки ---");
             System.out.println("1. Книга (Book)");
@@ -379,6 +457,7 @@ public class BookDriver {
                     System.out.println("Така книга вже є в бібліотеці - кількість примірників збільшено на "
                             + quantity + " (тепер " + total + ").");
                 }
+                saveToDatabase(repository, book, quantity);
             } catch (IllegalArgumentException e) {
                 System.out.println("Помилка валідації даних: " + e.getMessage());
                 System.out.println("Книгу не додано. Спробуйте ще раз через меню.");
