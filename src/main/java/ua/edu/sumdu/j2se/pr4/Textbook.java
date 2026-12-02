@@ -50,11 +50,11 @@ public class Textbook extends PaperBook {
      * Встановлює навчальний предмет.
      *
      * @param subject предмет (не null і не порожній)
-     * @throws IllegalArgumentException якщо значення порожнє або null
+     * @throws InvalidFieldValueException якщо значення порожнє або null
      */
     public void setSubject(String subject) {
         if (subject == null || subject.trim().isEmpty()) {
-            throw new IllegalArgumentException("Предмет не може бути порожнім!");
+            throw new InvalidFieldValueException("subject", subject, "Предмет не може бути порожнім!");
         }
         this.subject = subject.trim();
     }
@@ -70,11 +70,11 @@ public class Textbook extends PaperBook {
      * Встановлює клас, для якого призначено підручник.
      *
      * @param gradeLevel номер класу (від 1 до 12)
-     * @throws IllegalArgumentException якщо номер поза допустимим діапазоном
+     * @throws InvalidFieldValueException якщо номер поза допустимим діапазоном
      */
     public void setGradeLevel(int gradeLevel) {
         if (gradeLevel < MIN_GRADE || gradeLevel > MAX_GRADE) {
-            throw new IllegalArgumentException(
+            throw new InvalidFieldValueException("gradeLevel", gradeLevel,
                     "Клас має бути в межах від " + MIN_GRADE + " до " + MAX_GRADE + "!");
         }
         this.gradeLevel = gradeLevel;

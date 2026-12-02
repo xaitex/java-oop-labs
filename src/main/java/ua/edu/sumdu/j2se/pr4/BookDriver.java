@@ -65,7 +65,10 @@ public class BookDriver {
     }
 
     /**
-     * Головний цикл консольного меню.
+     * Головний цикл консольного меню. Кожен пункт сам перехоплює власні винятки й виводить
+     * зрозуміле повідомлення; додатковий блок {@code catch} навколо вибору пункту гарантує,
+     * що будь-який непередбачений {@link LibraryException} чи {@link IllegalArgumentException}
+     * не завершить програму, а користувач повернеться до головного меню.
      *
      * @param scanner джерело введення
      * @param library бібліотека
@@ -85,31 +88,36 @@ public class BookDriver {
             System.out.print("Ваш вибір: ");
             String choice = scanner.nextLine().trim();
 
-            switch (choice) {
-                case "1":
-                    searchMenu(scanner, library);
-                    break;
-                case "2":
-                    addBookMenu(scanner, library);
-                    break;
-                case "3":
-                    modifyBookMenu(scanner, library);
-                    break;
-                case "4":
-                    deleteBookMenu(scanner, library);
-                    break;
-                case "5":
-                    printAllBooks(library);
-                    break;
-                case "6":
-                    sortMenu(scanner, library);
-                    break;
-                case "7":
-                    System.out.println("Завершення роботи програми...");
-                    running = false;
-                    break;
-                default:
-                    System.out.println("Помилка: невідомий пункт меню! Введіть число від 1 до 7.");
+            try {
+                switch (choice) {
+                    case "1":
+                        searchMenu(scanner, library);
+                        break;
+                    case "2":
+                        addBookMenu(scanner, library);
+                        break;
+                    case "3":
+                        modifyBookMenu(scanner, library);
+                        break;
+                    case "4":
+                        deleteBookMenu(scanner, library);
+                        break;
+                    case "5":
+                        printAllBooks(library);
+                        break;
+                    case "6":
+                        sortMenu(scanner, library);
+                        break;
+                    case "7":
+                        System.out.println("Завершення роботи програми...");
+                        running = false;
+                        break;
+                    default:
+                        System.out.println("Помилка: невідомий пункт меню! Введіть число від 1 до 7.");
+                }
+            } catch (LibraryException | IllegalArgumentException e) {
+                // запасний обробник: будь-яка помилка операції не завершує програму
+                System.out.println("Помилка: " + e.getMessage() + " Повернення до головного меню.");
             }
         }
     }
@@ -183,8 +191,8 @@ public class BookDriver {
 
     /**
      * Пошук за UUID: зчитує рядок, перетворює його на {@link java.util.UUID} ({@link UuidParser})
-     * і шукає книгу методом {@link Library#findByUuid(java.util.UUID)}. Виводить повну інформацію
-     * про знайдену книгу або повідомлення «не знайдено». Некоректний формат UUID не завершує програму:
+     * і шукає книгу методом {@link Library#getByUuid(java.util.UUID)}. Виводить повну інформацію
+     * про знайдену книгу або, якщо виникає {@link BookNotFoundException}, повідомлення «не знайдено». Некоректний формат UUID не завершує програму:
      * виводиться повідомлення про помилку, і користувач повертається до підменю пошуку.
      *
      * @param scanner джерело введення
@@ -194,13 +202,11 @@ public class BookDriver {
         System.out.print("Введіть UUID книги: ");
         String text = scanner.nextLine();
         try {
-            LibraryItem item = library.findByUuid(UuidParser.parse(text));
-            if (item == null) {
-                System.out.println("Книгу з UUID " + text.trim() + " не знайдено.");
-            } else {
-                System.out.println("Знайдено книгу [" + item.getBook().getType() + "]:");
-                System.out.println(item);
-            }
+            LibraryItem item = library.getByUuid(UuidParser.parse(text));
+            System.out.println("Знайдено книгу [" + item.getBook().getType() + "]:");
+            System.out.println(item);
+        } catch (BookNotFoundException e) {
+            System.out.println(e.getMessage());
         } catch (IllegalArgumentException e) {
             System.out.println("Помилка: " + e.getMessage());
         }
@@ -286,8 +292,8 @@ public class BookDriver {
      */
     private static void printHeader() {
         System.out.println("==============================================");
-        System.out.println(" Практична робота №17 (Варіант 2)");
-        System.out.println(" Модифікація та видалення книг (update, delete)");
+        System.out.println(" Практична робота №18 (Варіант 2)");
+        System.out.println(" Власні винятки (custom exceptions) та їх обробка");
         System.out.println(" Library -> ArrayList<LibraryItem> (книга + кількість)");
         System.out.println(" abstract Book implements Comparable<Book>, Identifiable (UUID)");
         System.out.println(" Comparator<Book>: 5 лямбда-виразів (пункт меню 6)");
@@ -425,6 +431,13 @@ public class BookDriver {
                     System.out.println("Така книга вже є в бібліотеці - кількість примірників збільшено на "
                             + quantity + " (тепер " + total + ").");
                 }
+            } catch (InvalidFieldValueException e) {
+                System.out.println("Помилка валідації даних (поле «" + e.getFieldLabel() + "», значення "
+                        + e.getValue() + "): " + e.getMessage());
+                System.out.println("Книгу не додано. Спробуйте ще раз через меню.");
+            } catch (DuplicateBookException e) {
+                System.out.println("Помилка: " + e.getMessage());
+                System.out.println("Книгу не додано.");
             } catch (IllegalArgumentException e) {
                 System.out.println("Помилка валідації даних: " + e.getMessage());
                 System.out.println("Книгу не додано. Спробуйте ще раз через меню.");
@@ -517,8 +530,9 @@ public class BookDriver {
      * Пункт меню 3: модифікація книги. Користувач обирає книгу (номер у списку або UUID), атрибут
      * і вводить нове значення. Копію книги з новим значенням створює {@link BookFactory#withField},
      * а заміну у фонді виконує метод агрегуючого класу {@link Library#update(Book, Book)};
-     * кількість примірників змінює {@link Library#updateQuantity(Book, int)}. Некоректне значення
-     * не змінює книгу: виводиться повідомлення про помилку.
+     * кількість примірників змінює {@link Library#updateQuantity(Book, int)}. Власні винятки
+     * {@link InvalidFieldValueException}, {@link BookNotFoundException} і {@link DuplicateBookException}
+     * перехоплюються: книга не змінюється, виводиться повідомлення, користувач повертається до меню.
      *
      * @param scanner джерело введення
      * @param library бібліотека
@@ -556,25 +570,29 @@ public class BookDriver {
             if (choice == quantityChoice) {
                 int quantity = readInt(scanner, "Нова кількість примірників (1-" + Library.MAX_QUANTITY + "): ");
                 int old = item.getQuantity();
-                if (library.updateQuantity(book, quantity)) {
-                    System.out.println("Кількість примірників змінено: " + old + " -> " + quantity + ".");
-                } else {
-                    System.out.println("Книгу не знайдено - нічого не змінено.");
-                }
+                library.updateQuantity(book, quantity);
+                System.out.println("Кількість примірників змінено: " + old + " -> " + quantity + ".");
                 return;
             }
             String field = fields.get(choice - 1);
             String value = readNewValue(scanner, field);
             Book updated = BookFactory.withField(book, field, value);
-            if (library.update(book, updated)) {
-                System.out.println("Книгу оновлено: «" + BookFactory.fieldLabel(field) + "»: "
-                        + displayValue(field, current.get(field)) + " -> "
-                        + displayValue(field, updated.toFieldMap().get(field)));
-                System.out.println("Тепер: [" + updated.getType() + "] " + updated + ", примірників: "
-                        + library.getQuantity(updated));
-            } else {
-                System.out.println("Книгу не знайдено - нічого не змінено.");
-            }
+            library.update(book, updated);
+            System.out.println("Книгу оновлено: «" + BookFactory.fieldLabel(field) + "»: "
+                    + displayValue(field, current.get(field)) + " -> "
+                    + displayValue(field, updated.toFieldMap().get(field)));
+            System.out.println("Тепер: [" + updated.getType() + "] " + updated + ", примірників: "
+                    + library.getQuantity(updated));
+        } catch (InvalidFieldValueException e) {
+            System.out.println("Помилка: " + BookFactory.withLabels(e.getMessage()) + " (поле «"
+                    + e.getFieldLabel() + "», значення " + e.getValue() + ")");
+            System.out.println("Книгу не змінено.");
+        } catch (BookNotFoundException e) {
+            System.out.println("Помилка: " + e.getMessage());
+            System.out.println("Книгу не змінено - можливо, її вже видалено.");
+        } catch (DuplicateBookException e) {
+            System.out.println("Помилка: " + e.getMessage());
+            System.out.println("Книгу не змінено.");
         } catch (IllegalArgumentException e) {
             System.out.println("Помилка: " + BookFactory.withLabels(e.getMessage()));
             System.out.println("Книгу не змінено.");
@@ -583,7 +601,8 @@ public class BookDriver {
 
     /**
      * Пункт меню 4: видалення книги. Користувач обирає книгу (номер у списку або UUID) і підтверджує дію;
-     * видалення виконує метод агрегуючого класу {@link Library#delete(Book)}.
+     * видалення виконує метод агрегуючого класу {@link Library#delete(Book)}; виняток
+     * {@link BookNotFoundException} перехоплюється.
      *
      * @param scanner джерело введення
      * @param library бібліотека
@@ -608,12 +627,13 @@ public class BookDriver {
             System.out.println("Видалення скасовано - книгу залишено в бібліотеці.");
             return;
         }
-        if (library.delete(book)) {
+        try {
+            library.delete(book);
             System.out.println("Книгу видалено: " + book.toShortString());
             System.out.println("У бібліотеці залишилось книг: " + library.size() + ", примірників: "
                     + library.getTotalCopies() + ".");
-        } else {
-            System.out.println("Книгу не знайдено - нічого не видалено.");
+        } catch (BookNotFoundException e) {
+            System.out.println("Помилка: " + e.getMessage() + " Нічого не видалено.");
         }
     }
 
@@ -649,11 +669,9 @@ public class BookDriver {
                 // не число - пробуємо як UUID
             }
             try {
-                LibraryItem item = library.findByUuid(UuidParser.parse(input));
-                if (item != null) {
-                    return item;
-                }
-                System.out.println("Книгу з UUID " + input + " не знайдено.");
+                return library.getByUuid(UuidParser.parse(input));
+            } catch (BookNotFoundException e) {
+                System.out.println("Помилка: " + e.getMessage() + " Спробуйте ще раз.");
             } catch (IllegalArgumentException e) {
                 System.out.println("Помилка: " + e.getMessage());
             }

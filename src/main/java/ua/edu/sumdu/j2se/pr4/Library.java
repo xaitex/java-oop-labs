@@ -101,25 +101,27 @@ public class Library {
      * @param bk книга (не null)
      * @param quantity кількість примірників, що додаються (більше 0)
      * @return кількість примірників цієї книги після додавання
-     * @throws IllegalArgumentException якщо книга null, кількість не додатна, загальна кількість
-     *                                  перевищить {@link #MAX_QUANTITY} або UUID уже зайнятий іншою книгою
+     * @throws IllegalArgumentException якщо книга null
+     * @throws InvalidFieldValueException якщо кількість не додатна або загальна кількість перевищить
+     *                                    {@link #MAX_QUANTITY}
+     * @throws DuplicateBookException якщо UUID уже зайнятий іншою книгою
      */
     public int addNewBook(Book bk, int quantity) {
         if (bk == null) {
             throw new IllegalArgumentException("Книга не може бути null!");
         }
         if (quantity <= 0) {
-            throw new IllegalArgumentException("Кількість примірників має бути більшою за 0!");
+            throw new InvalidFieldValueException("quantity", quantity, "Кількість примірників має бути більшою за 0!");
         }
         LibraryItem existing = findItem(bk);
         if (existing == null && findByUuid(bk.getUuid()) != null) {
-            throw new IllegalArgumentException("Книга з UUID " + bk.getUuid()
+            throw new DuplicateBookException(bk.getUuid(), "Книга з UUID " + bk.getUuid()
                     + " вже є в бібліотеці (інша книга з таким самим ідентифікатором)!");
         }
         int current = existing == null ? 0 : existing.getQuantity();
         if (quantity > MAX_QUANTITY - current) {
-            throw new IllegalArgumentException("Кількість примірників однієї книги не може перевищувати "
-                    + MAX_QUANTITY + "!");
+            throw new InvalidFieldValueException("quantity", quantity,
+                    "Кількість примірників однієї книги не може перевищувати " + MAX_QUANTITY + "!");
         }
         if (existing == null) {
             items.add(new LibraryItem(bk, quantity));
@@ -134,12 +136,16 @@ public class Library {
      * (порівняння через {@code equals}), і замінює її книгою {@code newBook} з новими даними.
      * Кількість примірників і UUID позиції зберігаються: нова книга отримує UUID книги, яку вона замінює,
      * тому ідентифікатор запису не змінюється. Колекція змінюється лише цим методом, а не з драйвера.
+     * З практичної №18 відсутність книги повідомляється власним винятком {@link BookNotFoundException}
+     * (замість повернення {@code false}), тому помилку неможливо непомітно проігнорувати.
      *
      * @param existingBook книга, яку треба змінити (не null)
      * @param newBook книга з новими даними (не null)
-     * @return {@code true}, якщо книгу знайдено й оновлено; {@code false}, якщо такої книги у фонді немає
-     * @throws IllegalArgumentException якщо аргумент дорівнює null або книга з такими самими даними,
-     *                                  як {@code newBook}, уже є в іншій позиції фонду
+     * @return {@code true} - книгу знайдено й оновлено
+     * @throws IllegalArgumentException якщо аргумент дорівнює null
+     * @throws BookNotFoundException якщо книги {@code existingBook} у фонді немає (зокрема, фонд порожній)
+     * @throws DuplicateBookException якщо книга з такими самими даними, як {@code newBook},
+     *                                уже є в іншій позиції фонду
      */
     public boolean update(Book existingBook, Book newBook) {
         if (existingBook == null || newBook == null) {
@@ -147,12 +153,12 @@ public class Library {
         }
         LibraryItem item = findItem(existingBook);
         if (item == null) {
-            return false;
+            throw new BookNotFoundException(existingBook);
         }
         LibraryItem same = findItem(newBook);
         if (same != null && same != item) {
-            throw new IllegalArgumentException("Книга з такими даними вже є в бібліотеці (UUID " + same.getUuid()
-                    + ") - дві однакові позиції неможливі, зміну не виконано.");
+            throw new DuplicateBookException(same.getUuid(), "Книга з такими даними вже є в бібліотеці (UUID "
+                    + same.getUuid() + ") - дві однакові позиції неможливі, зміну не виконано.");
         }
         newBook.restoreUuid(item.getUuid());
         item.setBook(newBook);
@@ -164,19 +170,22 @@ public class Library {
      *
      * @param existingBook книга (не null)
      * @param quantity нова кількість примірників (від 1 до {@link #MAX_QUANTITY})
-     * @return {@code true}, якщо книгу знайдено й кількість змінено; {@code false}, якщо книги немає
-     * @throws IllegalArgumentException якщо книга null або кількість поза допустимими межами
+     * @return {@code true} - книгу знайдено й кількість змінено
+     * @throws IllegalArgumentException якщо книга null
+     * @throws InvalidFieldValueException якщо кількість поза допустимими межами
+     * @throws BookNotFoundException якщо книги у фонді немає
      */
     public boolean updateQuantity(Book existingBook, int quantity) {
         if (existingBook == null) {
             throw new IllegalArgumentException("Книга не може бути null!");
         }
         if (quantity <= 0 || quantity > MAX_QUANTITY) {
-            throw new IllegalArgumentException("Кількість примірників має бути від 1 до " + MAX_QUANTITY + "!");
+            throw new InvalidFieldValueException("quantity", quantity,
+                    "Кількість примірників має бути від 1 до " + MAX_QUANTITY + "!");
         }
         LibraryItem item = findItem(existingBook);
         if (item == null) {
-            return false;
+            throw new BookNotFoundException(existingBook);
         }
         item.setQuantity(quantity);
         return true;
@@ -188,8 +197,9 @@ public class Library {
      * Порядок решти позицій не змінюється.
      *
      * @param existingBook книга, яку треба видалити (не null)
-     * @return {@code true}, якщо книгу знайдено й видалено; {@code false}, якщо такої книги у фонді немає
+     * @return {@code true} - книгу знайдено й видалено
      * @throws IllegalArgumentException якщо книга дорівнює null
+     * @throws BookNotFoundException якщо такої книги у фонді немає (зокрема, фонд порожній)
      */
     public boolean delete(Book existingBook) {
         if (existingBook == null) {
@@ -197,7 +207,7 @@ public class Library {
         }
         LibraryItem item = findItem(existingBook);
         if (item == null) {
-            return false;
+            throw new BookNotFoundException(existingBook);
         }
         items.remove(item);
         return true;
@@ -228,6 +238,23 @@ public class Library {
      */
     public LibraryItem findByUuid(UUID uuid) {
         return Identifiable.findByUuid(items, uuid);
+    }
+
+    /**
+     * Повертає позицію фонду за UUID книги. На відміну від {@link #findByUuid(UUID)},
+     * відсутність книги - помилка операції, про яку повідомляє власний виняток.
+     *
+     * @param uuid шуканий ідентифікатор (не null)
+     * @return знайдена позиція фонду
+     * @throws IllegalArgumentException якщо uuid дорівнює null
+     * @throws BookNotFoundException якщо книги з таким UUID у фонді немає
+     */
+    public LibraryItem getByUuid(UUID uuid) {
+        LibraryItem item = findByUuid(uuid);
+        if (item == null) {
+            throw new BookNotFoundException(uuid);
+        }
+        return item;
     }
 
     /**

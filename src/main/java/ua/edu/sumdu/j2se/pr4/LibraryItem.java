@@ -25,7 +25,7 @@ public class LibraryItem implements Identifiable {
             throw new IllegalArgumentException("Книга не може бути null!");
         }
         if (quantity <= 0) {
-            throw new IllegalArgumentException("Кількість примірників має бути більшою за 0!");
+            throw new InvalidFieldValueException("quantity", quantity, "Кількість примірників має бути більшою за 0!");
         }
         this.book = book;
         this.quantity = quantity;

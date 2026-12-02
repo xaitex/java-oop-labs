@@ -76,7 +76,7 @@ public class TextFileStorage implements BookStorage {
                 } else {
                     library.addNewBook(parseBook(values), parseQuantity(values));
                 }
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException | LibraryException e) {
                 errors.add("Рядок " + (i + 1) + ": " + e.getMessage() + " - рядок пропущено.");
             }
         }

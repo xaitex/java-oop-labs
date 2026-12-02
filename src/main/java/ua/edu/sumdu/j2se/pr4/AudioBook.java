@@ -46,11 +46,11 @@ public class AudioBook extends Book {
      * Встановлює диктора.
      *
      * @param narrator ім'я диктора (не null і не порожнє)
-     * @throws IllegalArgumentException якщо значення порожнє або null
+     * @throws InvalidFieldValueException якщо значення порожнє або null
      */
     public void setNarrator(String narrator) {
         if (narrator == null || narrator.trim().isEmpty()) {
-            throw new IllegalArgumentException("Диктор не може бути порожнім!");
+            throw new InvalidFieldValueException("narrator", narrator, "Диктор не може бути порожнім!");
         }
         this.narrator = narrator.trim();
     }
@@ -66,11 +66,11 @@ public class AudioBook extends Book {
      * Встановлює тривалість звучання.
      *
      * @param durationMinutes тривалість у хвилинах (більше 0 і не більше 6000)
-     * @throws IllegalArgumentException якщо тривалість поза допустимим діапазоном
+     * @throws InvalidFieldValueException якщо тривалість поза допустимим діапазоном
      */
     public void setDurationMinutes(int durationMinutes) {
         if (durationMinutes <= 0 || durationMinutes > MAX_DURATION_MINUTES) {
-            throw new IllegalArgumentException(
+            throw new InvalidFieldValueException("durationMinutes", durationMinutes,
                     "Тривалість має бути більшою за 0 і не більшою за " + MAX_DURATION_MINUTES + " хв!");
         }
         this.durationMinutes = durationMinutes;

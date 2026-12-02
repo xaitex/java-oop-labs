@@ -45,11 +45,11 @@ public class EBook extends Book {
      * Встановлює формат файлу.
      *
      * @param fileFormat новий формат (не null)
-     * @throws IllegalArgumentException якщо формат дорівнює null
+     * @throws InvalidFieldValueException якщо формат дорівнює null
      */
     public void setFileFormat(FileFormat fileFormat) {
         if (fileFormat == null) {
-            throw new IllegalArgumentException("Формат файлу не може бути null!");
+            throw new InvalidFieldValueException("fileFormat", fileFormat, "Формат файлу не може бути null!");
         }
         this.fileFormat = fileFormat;
     }
@@ -65,11 +65,11 @@ public class EBook extends Book {
      * Встановлює розмір файлу.
      *
      * @param fileSizeMb розмір у мегабайтах (більше 0 і не більше 5000)
-     * @throws IllegalArgumentException якщо розмір поза допустимим діапазоном
+     * @throws InvalidFieldValueException якщо розмір поза допустимим діапазоном
      */
     public void setFileSizeMb(double fileSizeMb) {
         if (Double.isNaN(fileSizeMb) || fileSizeMb <= 0 || fileSizeMb > MAX_SIZE_MB) {
-            throw new IllegalArgumentException(
+            throw new InvalidFieldValueException("fileSizeMb", fileSizeMb,
                     "Розмір файлу має бути більшим за 0 і не більшим за " + (int) MAX_SIZE_MB + " МБ!");
         }
         this.fileSizeMb = fileSizeMb;

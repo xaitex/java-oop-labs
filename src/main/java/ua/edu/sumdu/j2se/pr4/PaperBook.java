@@ -45,11 +45,11 @@ public class PaperBook extends Book {
      * Встановлює тип обкладинки.
      *
      * @param coverType новий тип (не null)
-     * @throws IllegalArgumentException якщо тип дорівнює null
+     * @throws InvalidFieldValueException якщо тип дорівнює null
      */
     public void setCoverType(CoverType coverType) {
         if (coverType == null) {
-            throw new IllegalArgumentException("Тип обкладинки не може бути null!");
+            throw new InvalidFieldValueException("coverType", coverType, "Тип обкладинки не може бути null!");
         }
         this.coverType = coverType;
     }
@@ -65,11 +65,11 @@ public class PaperBook extends Book {
      * Встановлює вагу книги.
      *
      * @param weightGrams вага в грамах (більше 0 і не більше 10000)
-     * @throws IllegalArgumentException якщо вага поза допустимим діапазоном
+     * @throws InvalidFieldValueException якщо вага поза допустимим діапазоном
      */
     public void setWeightGrams(int weightGrams) {
         if (weightGrams <= 0 || weightGrams > MAX_WEIGHT_GRAMS) {
-            throw new IllegalArgumentException(
+            throw new InvalidFieldValueException("weightGrams", weightGrams,
                     "Вага має бути більшою за 0 і не більшою за " + MAX_WEIGHT_GRAMS + " г!");
         }
         this.weightGrams = weightGrams;

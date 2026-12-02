@@ -124,7 +124,7 @@ class UuidTest {
         assertEquals(first.getUuid(), library.getItems().get(0).getUuid());
         Book other = BookFactoryTest.allTypes().get(1);
         other.restoreUuid(first.getUuid());
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> library.addNewBook(other, 1));
+        DuplicateBookException e = assertThrows(DuplicateBookException.class, () -> library.addNewBook(other, 1));
         assertTrue(e.getMessage().contains(first.getUuid().toString()));
         assertEquals(1, library.size());
     }
