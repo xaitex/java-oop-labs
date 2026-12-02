@@ -130,6 +130,80 @@ public class Library {
     }
 
     /**
+     * Модифікує книгу у фонді: знаходить позицію з книгою, що дорівнює {@code existingBook}
+     * (порівняння через {@code equals}), і замінює її книгою {@code newBook} з новими даними.
+     * Кількість примірників і UUID позиції зберігаються: нова книга отримує UUID книги, яку вона замінює,
+     * тому ідентифікатор запису не змінюється. Колекція змінюється лише цим методом, а не з драйвера.
+     *
+     * @param existingBook книга, яку треба змінити (не null)
+     * @param newBook книга з новими даними (не null)
+     * @return {@code true}, якщо книгу знайдено й оновлено; {@code false}, якщо такої книги у фонді немає
+     * @throws IllegalArgumentException якщо аргумент дорівнює null або книга з такими самими даними,
+     *                                  як {@code newBook}, уже є в іншій позиції фонду
+     */
+    public boolean update(Book existingBook, Book newBook) {
+        if (existingBook == null || newBook == null) {
+            throw new IllegalArgumentException("Книга для модифікації та нові дані не можуть бути null!");
+        }
+        LibraryItem item = findItem(existingBook);
+        if (item == null) {
+            return false;
+        }
+        LibraryItem same = findItem(newBook);
+        if (same != null && same != item) {
+            throw new IllegalArgumentException("Книга з такими даними вже є в бібліотеці (UUID " + same.getUuid()
+                    + ") - дві однакові позиції неможливі, зміну не виконано.");
+        }
+        newBook.restoreUuid(item.getUuid());
+        item.setBook(newBook);
+        return true;
+    }
+
+    /**
+     * Змінює кількість примірників книги у фонді.
+     *
+     * @param existingBook книга (не null)
+     * @param quantity нова кількість примірників (від 1 до {@link #MAX_QUANTITY})
+     * @return {@code true}, якщо книгу знайдено й кількість змінено; {@code false}, якщо книги немає
+     * @throws IllegalArgumentException якщо книга null або кількість поза допустимими межами
+     */
+    public boolean updateQuantity(Book existingBook, int quantity) {
+        if (existingBook == null) {
+            throw new IllegalArgumentException("Книга не може бути null!");
+        }
+        if (quantity <= 0 || quantity > MAX_QUANTITY) {
+            throw new IllegalArgumentException("Кількість примірників має бути від 1 до " + MAX_QUANTITY + "!");
+        }
+        LibraryItem item = findItem(existingBook);
+        if (item == null) {
+            return false;
+        }
+        item.setQuantity(quantity);
+        return true;
+    }
+
+    /**
+     * Видаляє книгу з фонду: знаходить позицію з книгою, що дорівнює {@code existingBook}
+     * (порівняння через {@code equals}), і видаляє її разом з усіма примірниками.
+     * Порядок решти позицій не змінюється.
+     *
+     * @param existingBook книга, яку треба видалити (не null)
+     * @return {@code true}, якщо книгу знайдено й видалено; {@code false}, якщо такої книги у фонді немає
+     * @throws IllegalArgumentException якщо книга дорівнює null
+     */
+    public boolean delete(Book existingBook) {
+        if (existingBook == null) {
+            throw new IllegalArgumentException("Книга для видалення не може бути null!");
+        }
+        LibraryItem item = findItem(existingBook);
+        if (item == null) {
+            return false;
+        }
+        items.remove(item);
+        return true;
+    }
+
+    /**
      * Шукає позицію фонду з такою самою книгою.
      *
      * @param bk книга

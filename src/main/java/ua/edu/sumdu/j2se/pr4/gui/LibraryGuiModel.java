@@ -26,28 +26,6 @@ public class LibraryGuiModel {
     /** Види книг, які можна створити у формі (назви класів ієрархії). */
     public static final List<String> TYPES = Arrays.asList("EBook", "PaperBook", "AudioBook", "Textbook");
 
-    /** Підписи полів форми та блоку повної інформації (назва поля - підпис українською). */
-    private static final Map<String, String> LABELS = new LinkedHashMap<>();
-
-    static {
-        LABELS.put("type", "Вид книги");
-        LABELS.put("uuid", "UUID");
-        LABELS.put("title", "Назва");
-        LABELS.put("author", "Автор");
-        LABELS.put("year", "Рік видання");
-        LABELS.put("price", "Ціна, грн");
-        LABELS.put("pages", "Сторінок");
-        LABELS.put("genre", "Жанр");
-        LABELS.put("fileFormat", "Формат файлу");
-        LABELS.put("fileSizeMb", "Розмір файлу, МБ");
-        LABELS.put("coverType", "Обкладинка");
-        LABELS.put("weightGrams", "Вага, г");
-        LABELS.put("narrator", "Диктор");
-        LABELS.put("durationMinutes", "Тривалість, хв");
-        LABELS.put("subject", "Предмет");
-        LABELS.put("gradeLevel", "Клас (1-12)");
-    }
-
     private final Library library;
 
     /**
@@ -79,8 +57,7 @@ public class LibraryGuiModel {
      * @return підпис поля або сама назва, якщо підпису немає
      */
     public static String label(String field) {
-        String label = LABELS.get(field);
-        return label == null ? field : label;
+        return BookFactory.fieldLabel(field);
     }
 
     /**
@@ -92,10 +69,7 @@ public class LibraryGuiModel {
      * @throws IllegalArgumentException якщо вид книги невідомий
      */
     public static List<String> formFields(String type) {
-        List<String> fields = new ArrayList<>(BookFactory.fieldNames(type));
-        fields.remove("type");
-        fields.remove("uuid");
-        return fields;
+        return BookFactory.editableFields(type);
     }
 
     /**
@@ -157,7 +131,7 @@ public class LibraryGuiModel {
             book = BookFactory.create(fields);
             library.addNewBook(book, copies);
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(withLabels(e.getMessage()));
+            throw new IllegalArgumentException(BookFactory.withLabels(e.getMessage()));
         }
         for (LibraryItem item : library.getItems()) {
             if (item.getBook().equals(book)) {
@@ -236,19 +210,5 @@ public class LibraryGuiModel {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Кількість примірників має бути цілим числом, отримано '" + value + "'");
         }
-    }
-
-    /**
-     * Замінює в повідомленні про помилку технічні назви полів ('year') на підписи форми («Рік видання»).
-     *
-     * @param message повідомлення
-     * @return повідомлення з підписами полів
-     */
-    private static String withLabels(String message) {
-        String result = message;
-        for (Map.Entry<String, String> entry : LABELS.entrySet()) {
-            result = result.replace("'" + entry.getKey() + "'", "«" + entry.getValue() + "»");
-        }
-        return result;
     }
 }
