@@ -15,12 +15,15 @@ class PolymorphismTest {
         books.add(new Book("A", "X", 2000, 10.0, 10, Genre.FICTION));
         books.add(new EBook("B", "Y", 2001, 20.0, 20, Genre.SCIENCE, FileFormat.PDF, 2.0));
         books.add(new PaperBook("C", "Z", 2002, 30.0, 30, Genre.HISTORY, CoverType.PAPERBACK, 300));
+        books.add(new AudioBook("D", "W", 2003, 40.0, 40, Genre.FANTASY, "Narrator", 90));
+        books.add(new Textbook("E", "V", 2004, 50.0, 50, Genre.SCIENCE, CoverType.HARDCOVER, 400,
+                "Фізика", 10));
         return books;
     }
 
     @Test
     void shouldStoreAllTypesInOneList() {
-        assertEquals(3, createMixedList().size());
+        assertEquals(5, createMixedList().size());
     }
 
     @Test
@@ -29,6 +32,8 @@ class PolymorphismTest {
         assertEquals("Книга", books.get(0).getType());
         assertEquals("Електронна книга", books.get(1).getType());
         assertEquals("Паперова книга", books.get(2).getType());
+        assertEquals("Аудіокнига", books.get(3).getType());
+        assertEquals("Підручник", books.get(4).getType());
     }
 
     @Test
@@ -37,6 +42,16 @@ class PolymorphismTest {
         assertEquals(true, books.get(0).toString().startsWith("Book{"));
         assertEquals(true, books.get(1).toString().startsWith("EBook{"));
         assertEquals(true, books.get(2).toString().startsWith("PaperBook{"));
+        assertEquals(true, books.get(3).toString().startsWith("AudioBook{"));
+        assertEquals(true, books.get(4).toString().startsWith("Textbook{"));
+    }
+
+    @Test
+    void textbookShouldOverridePaperBookMethodsThroughPaperBookReference() {
+        PaperBook book = new Textbook("E", "V", 2004, 50.0, 50, Genre.SCIENCE, CoverType.HARDCOVER, 400,
+                "Фізика", 10);
+        assertEquals("Підручник", book.getType());
+        assertTrue(book.toString().contains("weight=400 г, subject='Фізика'"));
     }
 
     @Test
