@@ -21,8 +21,9 @@ class JsonFileStorageTest {
     @TempDir
     Path dir;
 
-    private static final String KOBZAR = "{\"type\":\"Book\",\"quantity\":3,\"title\":\"Кобзар\","
-            + "\"author\":\"Тарас Шевченко\",\"year\":2020,\"price\":350.0,\"pages\":720,\"genre\":\"FICTION\"}";
+    private static final String KOBZAR = "{\"type\":\"PaperBook\",\"quantity\":3,\"title\":\"Кобзар\","
+            + "\"author\":\"Тарас Шевченко\",\"year\":2020,\"price\":350.0,\"pages\":720,\"genre\":\"FICTION\","
+            + "\"coverType\":\"HARDCOVER\",\"weightGrams\":900}";
 
     @Test
     void saveThenLoadShouldRestoreLibraryWithQuantities() throws IOException {
@@ -52,7 +53,8 @@ class JsonFileStorageTest {
     void shouldHandleSpecialCharactersAndEmptyLibrary() throws IOException {
         JsonFileStorage storage = new JsonFileStorage(dir.resolve("input.json"));
         Library library = new Library("Бібліотека \"Читай\"", "C:\\Суми");
-        library.addNewBook(new Book("Say \"Hi\" \\ path", "Автор/Author", 2000, 10.0, 10, Genre.OTHER), 1);
+        library.addNewBook(new PaperBook("Say \"Hi\" \\ path", "Автор/Author", 2000, 10.0, 10, Genre.OTHER,
+                CoverType.PAPERBACK, 100), 1);
         storage.save(library);
         TextFileStorageTest.assertSameLibrary(library, storage.load().library());
         Library empty = new Library("Порожня", "Суми");
@@ -80,12 +82,14 @@ class JsonFileStorageTest {
                 + "\"books\": [\n"
                 + KOBZAR + ",\n"
                 + "{\"type\":\"Comics\",\"quantity\":1,\"title\":\"X\"},\n"
-                + "{\"type\":\"Book\",\"title\":\"A\",\"author\":\"B\",\"year\":2000,\"price\":1,\"pages\":1,\"genre\":\"OTHER\"},\n"
-                + "{\"type\":\"Book\",\"quantity\":1.5,\"title\":\"A\",\"author\":\"B\",\"year\":2000,\"price\":1,"
-                + "\"pages\":1,\"genre\":\"OTHER\"},\n"
-                + "{\"type\":\"Book\",\"quantity\":-2,\"title\":\"A\",\"author\":\"B\",\"year\":2000,\"price\":1,"
-                + "\"pages\":1,\"genre\":\"OTHER\"},\n"
+                + "{\"type\":\"PaperBook\",\"title\":\"A\",\"author\":\"B\",\"year\":2000,\"price\":1,\"pages\":1,\"genre\":\"OTHER\",\"coverType\":\"PAPERBACK\",\"weightGrams\":100},\n"
+                + "{\"type\":\"PaperBook\",\"quantity\":1.5,\"title\":\"A\",\"author\":\"B\",\"year\":2000,\"price\":1,"
+                + "\"pages\":1,\"genre\":\"OTHER\",\"coverType\":\"PAPERBACK\",\"weightGrams\":100},\n"
+                + "{\"type\":\"PaperBook\",\"quantity\":-2,\"title\":\"A\",\"author\":\"B\",\"year\":2000,\"price\":1,"
+                + "\"pages\":1,\"genre\":\"OTHER\",\"coverType\":\"PAPERBACK\",\"weightGrams\":100},\n"
                 + "42,\n"
+                + "{\"type\":\"Book\",\"quantity\":1,\"title\":\"A\",\"author\":\"B\",\"year\":2000,\"price\":1,"
+                + "\"pages\":1,\"genre\":\"OTHER\"},\n"
                 + "{\"type\":\"Textbook\",\"quantity\":2,\"title\":\"Алгебра\",\"author\":\"Істер\",\"year\":2022,"
                 + "\"price\":260,\"pages\":256,\"genre\":\"SCIENCE\",\"coverType\":\"HARDCOVER\",\"weightGrams\":450,"
                 + "\"subject\":\"Математика\",\"gradeLevel\":8}\n"
@@ -97,7 +101,7 @@ class JsonFileStorageTest {
         assertEquals(2, library.size());
         assertInstanceOf(Textbook.class, library.getItems().get(1).getBook());
         List<String> errors = result.errors();
-        assertEquals(7, errors.size());
+        assertEquals(8, errors.size());
         assertTrue(errors.get(0).contains("city"));
         assertTrue(errors.get(1).contains("address"));
         assertTrue(errors.get(2).startsWith("Книга №2:") && errors.get(2).contains("Comics"));
@@ -105,6 +109,7 @@ class JsonFileStorageTest {
         assertTrue(errors.get(4).contains("1.5"));
         assertTrue(errors.get(5).contains("більшою за 0"));
         assertTrue(errors.get(6).contains("JSON-об'єкт"));
+        assertTrue(errors.get(7).startsWith("Книга №7:") && errors.get(7).contains("абстрактний клас"));
     }
 
     @Test

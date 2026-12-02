@@ -16,7 +16,8 @@ class BookFactoryTest {
 
     static List<Book> allTypes() {
         List<Book> books = new ArrayList<>();
-        books.add(new Book("Кобзар", "Тарас Шевченко", 2020, 350.0, 720, Genre.FICTION));
+        books.add(new PaperBook("Кобзар", "Тарас Шевченко", 2020, 350.0, 720, Genre.FICTION,
+                CoverType.HARDCOVER, 900));
         books.add(new EBook("Clean Code", "Robert Martin", 2019, 450.0, 464, Genre.TECHNOLOGY,
                 FileFormat.PDF, 12.5));
         books.add(new PaperBook("Тигролови", "Іван Багряний", 2021, 280.5, 304, Genre.FICTION,

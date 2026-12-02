@@ -218,7 +218,7 @@ public class BookDriver {
      */
     private static Class<? extends Book> readBookType(Scanner scanner) {
         System.out.println("Типи об'єктів:");
-        System.out.println("  1. Book (усі книги)");
+        System.out.println("  1. Book (усі книги - абстрактний базовий клас)");
         System.out.println("  2. EBook (електронні книги)");
         System.out.println("  3. PaperBook (паперові книги, разом із підручниками)");
         System.out.println("  4. AudioBook (аудіокниги)");
@@ -346,11 +346,10 @@ public class BookDriver {
     private static void addBookMenu(Scanner scanner, Library library) {
         while (true) {
             System.out.println("\n--- Додавання книги до бібліотеки ---");
-            System.out.println("1. Книга (Book)");
-            System.out.println("2. Електронна книга (EBook)");
-            System.out.println("3. Паперова книга (PaperBook)");
-            System.out.println("4. Аудіокнига (AudioBook)");
-            System.out.println("5. Підручник (Textbook)");
+            System.out.println("1. Електронна книга (EBook)");
+            System.out.println("2. Паперова книга (PaperBook)");
+            System.out.println("3. Аудіокнига (AudioBook)");
+            System.out.println("4. Підручник (Textbook)");
             System.out.println("0. Повернутися до головного меню");
             System.out.print("Оберіть вид книги: ");
             String choice = scanner.nextLine().trim();
@@ -359,16 +358,15 @@ public class BookDriver {
                 System.out.println("Повернення до головного меню без додавання книги.");
                 return;
             }
-            if (!choice.matches("[1-5]")) {
-                System.out.println("Помилка: невідомий вид! Введіть число від 0 до 5.");
+            if (!choice.matches("[1-4]")) {
+                System.out.println("Помилка: невідомий вид! Введіть число від 0 до 4.");
                 continue;
             }
             try {
                 Book book = switch (choice) {
-                    case "1" -> createBook(scanner);
-                    case "2" -> createEBook(scanner);
-                    case "3" -> createPaperBook(scanner);
-                    case "4" -> createAudioBook(scanner);
+                    case "1" -> createEBook(scanner);
+                    case "2" -> createPaperBook(scanner);
+                    case "3" -> createAudioBook(scanner);
                     default -> createTextbook(scanner);
                 };
                 int quantity = readInt(scanner, "Введіть кількість примірників (1-" + Library.MAX_QUANTITY + "): ");
@@ -401,19 +399,6 @@ public class BookDriver {
         int pages = readInt(scanner, "Введіть кількість сторінок: ");
         Genre genre = readGenre(scanner);
         return new BookData(title, author, year, price, pages, genre);
-    }
-
-    /**
-     * Інтерактивно створює книгу базового класу.
-     *
-     * @param scanner джерело введення
-     * @return створена книга
-     * @throws IllegalArgumentException якщо дані не пройшли валідацію
-     */
-    private static Book createBook(Scanner scanner) {
-        System.out.println("\n--- Додавання книги ---");
-        BookData d = readBookData(scanner);
-        return new Book(d.title(), d.author(), d.year(), d.price(), d.pages(), d.genre());
     }
 
     /**

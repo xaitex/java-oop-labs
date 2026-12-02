@@ -85,9 +85,9 @@ public class TextFileStorage implements BookStorage {
     public void save(Library library) throws IOException {
         String nl = System.lineSeparator();
         StringBuilder sb = new StringBuilder();
-        sb.append("# Практична робота №11 - бібліотека. Один запис на рядок, поля через ';'.").append(nl);
+        sb.append("# Практична робота №13 - бібліотека. Один запис на рядок, поля через ';'.").append(nl);
         sb.append("# Library;назва;адреса").append(nl);
-        sb.append("# Book;кількість;назва;автор;рік;ціна;сторінки;жанр").append(nl);
+        sb.append("# Тип;кількість;назва;автор;рік;ціна;сторінки;жанр;... (Book - абстрактний, лише конкретні види)").append(nl);
         sb.append("# EBook;...;жанр;формат;розмір_МБ | PaperBook;...;жанр;обкладинка;вага_г").append(nl);
         sb.append("# AudioBook;...;жанр;диктор;тривалість_хв | Textbook;...;обкладинка;вага_г;предмет;клас").append(nl);
         sb.append(LIBRARY_RECORD).append(SEPARATOR).append(escape(library.getName()))

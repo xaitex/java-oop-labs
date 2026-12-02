@@ -98,9 +98,9 @@ class LibrarySearchTest {
         assertEquals(6, library.searchByType(Book.class).size());
         assertEquals(1, library.searchByType(EBook.class).size());
         List<LibraryItem> paper = library.searchByType(PaperBook.class);
-        assertEquals(3, paper.size());
-        assertInstanceOf(Textbook.class, paper.get(1).getBook());
-        assertEquals(5, paper.get(1).getQuantity());
+        assertEquals(4, paper.size());
+        assertInstanceOf(Textbook.class, paper.get(2).getBook());
+        assertEquals(5, paper.get(2).getQuantity());
         assertEquals(1, library.searchByType(AudioBook.class).size());
         assertLibraryUnchanged();
     }

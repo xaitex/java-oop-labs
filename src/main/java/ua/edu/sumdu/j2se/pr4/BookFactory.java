@@ -29,7 +29,8 @@ public final class BookFactory {
         List<String> names = new ArrayList<>(BOOK_FIELDS);
         switch (type) {
             case "Book":
-                break;
+                throw new IllegalArgumentException("Тип 'Book' - абстрактний клас, його об'єкт створити неможливо;"
+                        + " вкажіть конкретний вид: EBook, PaperBook, AudioBook або Textbook");
             case "EBook":
                 names.addAll(Arrays.asList("fileFormat", "fileSizeMb"));
                 break;
@@ -72,8 +73,6 @@ public final class BookFactory {
         Genre genre = parseEnum(Genre.class, fields, "genre");
 
         switch (type) {
-            case "Book":
-                return new Book(title, author, year, price, pages, genre);
             case "EBook":
                 return new EBook(title, author, year, price, pages, genre,
                         parseEnum(FileFormat.class, fields, "fileFormat"), parseDouble(fields, "fileSizeMb"));

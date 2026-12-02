@@ -5,9 +5,12 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Клас, що описує сутність "Книга" (Варіант 2) з валідацією вхідних даних.
+ * Абстрактний базовий клас сутності "Книга" (Варіант 2) з валідацією вхідних даних.
+ * Об'єкт класу Book створити неможливо: у програмі існують лише конкретні види книг
+ * ({@link EBook}, {@link PaperBook}, {@link AudioBook}, {@link Textbook}), а цей клас містить
+ * їхні спільні атрибути, валідацію та поведінку.
  */
-public class Book {
+public abstract class Book {
     private String title;
     private String author;
     private int year;
@@ -27,7 +30,7 @@ public class Book {
      * @param genre жанр книги (не null)
      * @throws IllegalArgumentException якщо будь-який параметр некоректний
      */
-    public Book(String title, String author, int year, double price, int pages, Genre genre) {
+    protected Book(String title, String author, int year, double price, int pages, Genre genre) {
         setTitle(title);
         setAuthor(author);
         setYear(year);
@@ -46,7 +49,7 @@ public class Book {
      * @param pages кількість сторінок
      * @throws IllegalArgumentException якщо будь-який параметр некоректний
      */
-    public Book(String title, String author, int year, double price, int pages) {
+    protected Book(String title, String author, int year, double price, int pages) {
         this(title, author, year, price, pages, Genre.OTHER);
     }
 
@@ -59,35 +62,8 @@ public class Book {
      * @param price ціна книги
      * @throws IllegalArgumentException якщо будь-який параметр некоректний
      */
-    public Book(String title, String author, int year, double price) {
+    protected Book(String title, String author, int year, double price) {
         this(title, author, year, price, 100);
-    }
-
-    /**
-     * Конструктор копіювання: створює нову книгу з тими самими даними, що й задана.
-     * Рядкові поля незмінні (String), тому копія повністю незалежна від оригіналу.
-     * Увага: для екземпляра похідного класу створюється копія саме типу Book (поля похідного класу не копіюються).
-     *
-     * @param other книга, яку потрібно скопіювати (не null)
-     * @throws IllegalArgumentException якщо other дорівнює null
-     */
-    public Book(Book other) {
-        this(requireNonNullBook(other).title, other.author, other.year, other.price, other.pages,
-                other.genre);
-    }
-
-    /**
-     * Допоміжний метод: перевіряє, що книгу для копіювання задано.
-     *
-     * @param other перевірювана книга
-     * @return та сама книга, якщо вона не null
-     * @throws IllegalArgumentException якщо other дорівнює null
-     */
-    private static Book requireNonNullBook(Book other) {
-        if (other == null) {
-            throw new IllegalArgumentException("Книга для копіювання не може бути null!");
-        }
-        return other;
     }
 
     /**
@@ -233,13 +209,11 @@ public class Book {
 
     /**
      * Повертає назву виду книги для відображення користувачу.
-     * Метод перевизначається в похідних класах (поліморфізм).
+     * Абстрактний метод: кожен конкретний клас ієрархії реалізує його по-своєму (поліморфізм).
      *
      * @return назва виду книги
      */
-    public String getType() {
-        return "Книга";
-    }
+    public abstract String getType();
 
     /**
      * Повертає текстове подання об'єкта. Назва типу береться з фактичного класу об'єкта,
