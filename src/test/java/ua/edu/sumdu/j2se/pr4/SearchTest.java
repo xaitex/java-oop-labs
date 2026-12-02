@@ -61,10 +61,54 @@ class SearchTest {
     }
 
     @Test
+    void searchByPriceRangeShouldIncludeBounds() {
+        List<Book> found = BookDriver.searchByPriceRange(books, 280.5, 399.0);
+        assertEquals(3, found.size());
+        assertSame(books.get(0), found.get(0));
+        assertSame(books.get(2), found.get(1));
+        assertSame(books.get(3), found.get(2));
+        assertTrue(BookDriver.searchByPriceRange(books, 1000, 5000).isEmpty());
+        assertCollectionUnchanged();
+    }
+
+    @Test
+    void searchByGenreShouldReturnOnlyThatGenre() {
+        List<Book> found = BookDriver.searchByGenre(books, Genre.FICTION);
+        assertEquals(3, found.size());
+        for (Book book : found) {
+            assertEquals(Genre.FICTION, book.getGenre());
+        }
+        assertTrue(BookDriver.searchByGenre(books, Genre.HISTORY).isEmpty());
+        assertCollectionUnchanged();
+    }
+
+    @Test
+    void searchByTypeShouldTakeInheritanceIntoAccount() {
+        assertEquals(6, BookDriver.searchByType(books, Book.class).size());
+        assertEquals(1, BookDriver.searchByType(books, EBook.class).size());
+        List<Book> paper = BookDriver.searchByType(books, PaperBook.class);
+        assertEquals(3, paper.size());
+        assertInstanceOf(Textbook.class, paper.get(1));
+        assertEquals(1, BookDriver.searchByType(books, Textbook.class).size());
+        assertEquals(1, BookDriver.searchByType(books, AudioBook.class).size());
+        assertCollectionUnchanged();
+    }
+
+    @Test
     void searchInEmptyCollectionShouldReturnEmptyList() {
         List<Book> empty = new ArrayList<>();
         assertTrue(BookDriver.searchByTitle(empty, "a").isEmpty());
         assertTrue(BookDriver.searchByAuthor(empty, "a").isEmpty());
         assertTrue(BookDriver.searchByYearRange(empty, 1450, 2026).isEmpty());
+        assertTrue(BookDriver.searchByPriceRange(empty, 0, 1000).isEmpty());
+        assertTrue(BookDriver.searchByGenre(empty, Genre.OTHER).isEmpty());
+        assertTrue(BookDriver.searchByType(empty, Book.class).isEmpty());
+    }
+
+    @Test
+    void resultListShouldBeIndependentFromCollection() {
+        List<Book> found = BookDriver.searchByType(books, Book.class);
+        found.clear();
+        assertCollectionUnchanged();
     }
 }

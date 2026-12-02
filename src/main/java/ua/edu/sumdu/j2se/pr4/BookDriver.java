@@ -412,6 +412,60 @@ public class BookDriver {
     }
 
     /**
+     * Шукає книги, ціна яких потрапляє в заданий діапазон (межі включно).
+     *
+     * @param books колекція книг
+     * @param minPrice мінімальна ціна
+     * @param maxPrice максимальна ціна
+     * @return список знайдених книг (порожній, якщо збігів немає)
+     */
+    static List<Book> searchByPriceRange(List<Book> books, double minPrice, double maxPrice) {
+        List<Book> result = new ArrayList<>();
+        for (Book book : books) {
+            if (book.getPrice() >= minPrice && book.getPrice() <= maxPrice) {
+                result.add(book);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги заданого жанру.
+     *
+     * @param books колекція книг
+     * @param genre жанр
+     * @return список знайдених книг (порожній, якщо збігів немає)
+     */
+    static List<Book> searchByGenre(List<Book> books, Genre genre) {
+        List<Book> result = new ArrayList<>();
+        for (Book book : books) {
+            if (book.getGenre() == genre) {
+                result.add(book);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає об'єкти заданого класу ієрархії, враховуючи успадкування:
+     * наприклад, пошук за {@link PaperBook} знаходить також підручники {@link Textbook},
+     * а пошук за {@link Book} — усі об'єкти.
+     *
+     * @param books колекція книг
+     * @param type клас, об'єкти якого шукаємо
+     * @return список знайдених книг (порожній, якщо збігів немає)
+     */
+    static List<Book> searchByType(List<Book> books, Class<? extends Book> type) {
+        List<Book> result = new ArrayList<>();
+        for (Book book : books) {
+            if (type.isInstance(book)) {
+                result.add(book);
+            }
+        }
+        return result;
+    }
+
+    /**
      * Показує список жанрів і зчитує коректний номер, поки користувач не введе правильний.
      *
      * @param scanner джерело введення
