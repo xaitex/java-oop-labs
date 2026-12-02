@@ -80,7 +80,7 @@ public class JsonFileStorage implements BookStorage {
                 Map<String, String> fields = toTextFields(items.get(i));
                 int quantity = takeQuantity(fields);
                 library.addNewBook(BookFactory.create(fields), quantity);
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException | LibraryException e) {
                 errors.add("Книга №" + (i + 1) + ": " + e.getMessage() + " - книгу пропущено.");
             }
         }

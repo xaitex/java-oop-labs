@@ -73,11 +73,11 @@ class LibraryUpdateDeleteTest {
     }
 
     @Test
-    void updateShouldReturnFalseWhenBookNotFound() {
+    void updateShouldThrowWhenBookNotFound() {
         Book missing = new PaperBook("Енеїда", "Іван Котляревський", 2019, 199.9, 312, Genre.FICTION,
                 CoverType.HARDCOVER, 650);
-        assertFalse(library.update(missing, kobzar()));
-        assertFalse(new Library("Порожня", "Суми").update(missing, kobzar()));
+        assertThrows(BookNotFoundException.class, () -> library.update(missing, kobzar()));
+        assertThrows(BookNotFoundException.class, () -> new Library("Порожня", "Суми").update(missing, kobzar()));
         assertEquals(5, library.size());
         assertSame(books.get(0), library.getItems().get(0).getBook());
     }
@@ -99,7 +99,7 @@ class LibraryUpdateDeleteTest {
         assertThrows(IllegalArgumentException.class, () -> library.update(books.get(0), null));
         Book copyOfCleanCode = BookFactory.withField(books.get(1), "title", "Clean Code");
         assertEquals(books.get(1), copyOfCleanCode);
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+        DuplicateBookException e = assertThrows(DuplicateBookException.class,
                 () -> library.update(books.get(0), copyOfCleanCode));
         assertTrue(e.getMessage().contains("вже є"));
         assertSame(books.get(0), library.getItems().get(0).getBook(), "після помилки книга не змінилась");
@@ -117,7 +117,7 @@ class LibraryUpdateDeleteTest {
                 () -> library.updateQuantity(books.get(4), Library.MAX_QUANTITY + 1));
         assertThrows(IllegalArgumentException.class, () -> library.updateQuantity(null, 1));
         Book missing = BookFactory.withField(books.get(0), "year", "1999");
-        assertFalse(library.updateQuantity(missing, 5));
+        assertThrows(BookNotFoundException.class, () -> library.updateQuantity(missing, 5));
     }
 
     @Test
@@ -128,15 +128,16 @@ class LibraryUpdateDeleteTest {
         assertSame(books.get(0), library.getItems().get(0).getBook());
         assertSame(books.get(2), library.getItems().get(1).getBook());
         assertNull(library.findByUuid(books.get(1).getUuid()));
-        assertFalse(library.delete(books.get(1)), "повторне видалення - книги вже немає");
+        assertThrows(BookNotFoundException.class, () -> library.delete(books.get(1)),
+                "повторне видалення - книги вже немає");
     }
 
     @Test
-    void deleteShouldFindBookByEqualsAndReturnFalseIfAbsent() {
+    void deleteShouldFindBookByEqualsAndThrowIfAbsent() {
         assertTrue(library.delete(kobzar()), "пошук через equals(), а не за посиланням");
         assertEquals(4, library.size());
-        assertFalse(library.delete(kobzar()));
-        assertFalse(new Library("Порожня", "Суми").delete(kobzar()));
+        assertThrows(BookNotFoundException.class, () -> library.delete(kobzar()));
+        assertThrows(BookNotFoundException.class, () -> new Library("Порожня", "Суми").delete(kobzar()));
         assertThrows(IllegalArgumentException.class, () -> library.delete(null));
     }
 
@@ -147,7 +148,7 @@ class LibraryUpdateDeleteTest {
         }
         assertTrue(library.isEmpty());
         assertEquals(0, library.getTotalCopies());
-        assertFalse(library.delete(books.get(0)));
+        assertThrows(BookNotFoundException.class, () -> library.delete(books.get(0)));
         assertEquals(2, library.addNewBook(books.get(0), 2));
         assertEquals(1, library.size());
     }

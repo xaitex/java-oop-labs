@@ -6,6 +6,7 @@ import ua.edu.sumdu.j2se.pr4.CoverType;
 import ua.edu.sumdu.j2se.pr4.FileFormat;
 import ua.edu.sumdu.j2se.pr4.Genre;
 import ua.edu.sumdu.j2se.pr4.Library;
+import ua.edu.sumdu.j2se.pr4.LibraryException;
 import ua.edu.sumdu.j2se.pr4.LibraryItem;
 import ua.edu.sumdu.j2se.pr4.UuidParser;
 
@@ -130,7 +131,7 @@ public class LibraryGuiModel {
         try {
             book = BookFactory.create(fields);
             library.addNewBook(book, copies);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | LibraryException e) {
             throw new IllegalArgumentException(BookFactory.withLabels(e.getMessage()));
         }
         for (LibraryItem item : library.getItems()) {
