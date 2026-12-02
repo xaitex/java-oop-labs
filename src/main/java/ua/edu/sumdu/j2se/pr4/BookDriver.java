@@ -71,25 +71,167 @@ public class BookDriver {
         boolean running = true;
         while (running) {
             System.out.println("\n=== ГОЛОВНЕ МЕНЮ ===");
-            System.out.println("1. Створити новий об'єкт");
-            System.out.println("2. Вивести інформацію про всі об'єкти");
-            System.out.println("3. Завершити роботу програми (зі збереженням у файл)");
+            System.out.println("1. Пошук об'єкта");
+            System.out.println("2. Створити новий об'єкт");
+            System.out.println("3. Вивести інформацію про всі об'єкти");
+            System.out.println("4. Завершити роботу програми (зі збереженням у файл)");
             System.out.print("Ваш вибір: ");
             String choice = scanner.nextLine().trim();
 
             switch (choice) {
                 case "1":
-                    createObjectMenu(scanner, books);
+                    searchMenu(scanner, books);
                     break;
                 case "2":
-                    printAllBooks(books);
+                    createObjectMenu(scanner, books);
                     break;
                 case "3":
+                    printAllBooks(books);
+                    break;
+                case "4":
                     System.out.println("Завершення роботи програми...");
                     running = false;
                     break;
                 default:
-                    System.out.println("Помилка: невідомий пункт меню! Введіть число від 1 до 3.");
+                    System.out.println("Помилка: невідомий пункт меню! Введіть число від 1 до 4.");
+            }
+        }
+    }
+
+    /**
+     * Підменю пошуку: користувач обирає критерій пошуку або повертається до головного меню.
+     * Після кожного пошуку підменю показується знову, щоб можна було виконати кілька пошуків поспіль.
+     * Пошук не змінює колекцію: методи пошуку лише читають її та повертають новий список результатів.
+     *
+     * @param scanner джерело введення
+     * @param books колекція книг
+     */
+    private static void searchMenu(Scanner scanner, List<Book> books) {
+        while (true) {
+            System.out.println("\n--- Пошук об'єкта ---");
+            System.out.println("1. За назвою (частина назви)");
+            System.out.println("2. За автором (частина імені)");
+            System.out.println("3. За роком видання (діапазон)");
+            System.out.println("4. За ціною (діапазон)");
+            System.out.println("5. За жанром");
+            System.out.println("6. За типом об'єкта");
+            System.out.println("0. Повернутися до головного меню");
+            System.out.print("Оберіть критерій пошуку: ");
+            String choice = scanner.nextLine().trim();
+
+            switch (choice) {
+                case "0":
+                    System.out.println("Повернення до головного меню.");
+                    return;
+                case "1": {
+                    String fragment = readNonEmptyString(scanner, "Введіть назву або її частину: ");
+                    printSearchResults(searchByTitle(books, fragment), "назва містить «" + fragment + "»");
+                    break;
+                }
+                case "2": {
+                    String fragment = readNonEmptyString(scanner, "Введіть ім'я автора або його частину: ");
+                    printSearchResults(searchByAuthor(books, fragment), "автор містить «" + fragment + "»");
+                    break;
+                }
+                case "3": {
+                    int[] range = readIntRange(scanner, "рік видання");
+                    printSearchResults(searchByYearRange(books, range[0], range[1]),
+                            "рік видання від " + range[0] + " до " + range[1]);
+                    break;
+                }
+                case "4": {
+                    double[] range = readDoubleRange(scanner, "ціна");
+                    printSearchResults(searchByPriceRange(books, range[0], range[1]),
+                            String.format("ціна від %.2f до %.2f грн", range[0], range[1]));
+                    break;
+                }
+                case "5": {
+                    Genre genre = readGenre(scanner);
+                    printSearchResults(searchByGenre(books, genre), "жанр «" + genre + "»");
+                    break;
+                }
+                case "6": {
+                    Class<? extends Book> type = readBookType(scanner);
+                    printSearchResults(searchByType(books, type), "тип " + type.getSimpleName());
+                    break;
+                }
+                default:
+                    System.out.println("Помилка: невідомий критерій! Введіть число від 0 до 6.");
+            }
+        }
+    }
+
+    /**
+     * Виводить результати пошуку або повідомлення про їх відсутність.
+     *
+     * @param found знайдені об'єкти
+     * @param criterion опис критерію пошуку для заголовка
+     */
+    private static void printSearchResults(List<Book> found, String criterion) {
+        if (found.isEmpty()) {
+            System.out.println("Жоден об'єкт не відповідає умовам пошуку (" + criterion + ").");
+            return;
+        }
+        System.out.println("=== Результати пошуку (" + criterion + "): знайдено " + found.size() + " ===");
+        printNumbered(found);
+    }
+
+    /**
+     * Зчитує діапазон цілих чисел; якщо початок більший за кінець, межі міняються місцями.
+     *
+     * @param scanner джерело введення
+     * @param what назва величини для запрошення
+     * @return масив із двох елементів: {початок, кінець}
+     */
+    private static int[] readIntRange(Scanner scanner, String what) {
+        int from = readInt(scanner, "Введіть початок діапазону (" + what + "): ");
+        int to = readInt(scanner, "Введіть кінець діапазону (" + what + "): ");
+        if (from > to) {
+            System.out.println("Початок більший за кінець — межі поміняно місцями.");
+            return new int[] {to, from};
+        }
+        return new int[] {from, to};
+    }
+
+    /**
+     * Зчитує діапазон дійсних чисел; якщо початок більший за кінець, межі міняються місцями.
+     *
+     * @param scanner джерело введення
+     * @param what назва величини для запрошення
+     * @return масив із двох елементів: {початок, кінець}
+     */
+    private static double[] readDoubleRange(Scanner scanner, String what) {
+        double from = readDouble(scanner, "Введіть початок діапазону (" + what + "): ");
+        double to = readDouble(scanner, "Введіть кінець діапазону (" + what + "): ");
+        if (from > to) {
+            System.out.println("Початок більший за кінець — межі поміняно місцями.");
+            return new double[] {to, from};
+        }
+        return new double[] {from, to};
+    }
+
+    /**
+     * Показує типи ієрархії та зчитує номер обраного типу.
+     *
+     * @param scanner джерело введення
+     * @return клас обраного типу
+     */
+    private static Class<? extends Book> readBookType(Scanner scanner) {
+        System.out.println("Типи об'єктів:");
+        System.out.println("  1. Book (усі книги)");
+        System.out.println("  2. EBook (електронні книги)");
+        System.out.println("  3. PaperBook (паперові книги, разом із підручниками)");
+        System.out.println("  4. AudioBook (аудіокниги)");
+        System.out.println("  5. Textbook (підручники)");
+        while (true) {
+            int number = readInt(scanner, "Оберіть номер типу: ");
+            switch (number) {
+                case 1: return Book.class;
+                case 2: return EBook.class;
+                case 3: return PaperBook.class;
+                case 4: return AudioBook.class;
+                case 5: return Textbook.class;
+                default: System.out.println("Помилка: номер типу має бути від 1 до 5!");
             }
         }
     }
@@ -99,8 +241,8 @@ public class BookDriver {
      */
     private static void printHeader() {
         System.out.println("==============================================");
-        System.out.println(" Практична робота №9 (Варіант 2)");
-        System.out.println(" Ієрархія успадкування, зберігання даних у файлах");
+        System.out.println(" Практична робота №10 (Варіант 2)");
+        System.out.println(" Пошук у колекціях");
         System.out.println(" Book -> EBook, PaperBook, AudioBook");
         System.out.println(" PaperBook -> Textbook");
         System.out.println(" Виконав: Бруяка Віталій, група ІН-42");
@@ -338,13 +480,143 @@ public class BookDriver {
             System.out.println("Список порожній.");
             return;
         }
+        printNumbered(books);
         Map<String, Integer> countByType = new LinkedHashMap<>();
-        for (int i = 0; i < books.size(); i++) {
-            Book book = books.get(i);
-            System.out.println((i + 1) + ". [" + book.getType() + "] " + book);
+        for (Book book : books) {
             countByType.merge(book.getType(), 1, Integer::sum);
         }
         System.out.println("Кількість за типами: " + countByType);
+    }
+
+    /**
+     * Виводить пронумерований список об'єктів із назвою виду та повною інформацією
+     * (поліморфні виклики {@code getType()} і {@code toString()}).
+     *
+     * @param books список для виведення
+     */
+    private static void printNumbered(List<Book> books) {
+        for (int i = 0; i < books.size(); i++) {
+            Book book = books.get(i);
+            System.out.println((i + 1) + ". [" + book.getType() + "] " + book);
+        }
+    }
+
+    /**
+     * Перевіряє, чи містить текст заданий фрагмент без урахування регістру та крайніх пробілів.
+     *
+     * @param text текст, у якому шукаємо
+     * @param fragment фрагмент для пошуку
+     * @return {@code true}, якщо фрагмент входить у текст
+     */
+    private static boolean containsIgnoreCase(String text, String fragment) {
+        return text.toLowerCase(Locale.ROOT).contains(fragment.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Шукає книги, назва яких містить заданий фрагмент (без урахування регістру).
+     * Колекція не змінюється: знайдені об'єкти додаються до нового списку.
+     *
+     * @param books колекція книг
+     * @param fragment фрагмент назви
+     * @return список знайдених книг (порожній, якщо збігів немає)
+     */
+    static List<Book> searchByTitle(List<Book> books, String fragment) {
+        List<Book> result = new ArrayList<>();
+        for (Book book : books) {
+            if (containsIgnoreCase(book.getTitle(), fragment)) {
+                result.add(book);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги, ім'я автора яких містить заданий фрагмент (без урахування регістру).
+     *
+     * @param books колекція книг
+     * @param fragment фрагмент імені автора
+     * @return список знайдених книг (порожній, якщо збігів немає)
+     */
+    static List<Book> searchByAuthor(List<Book> books, String fragment) {
+        List<Book> result = new ArrayList<>();
+        for (Book book : books) {
+            if (containsIgnoreCase(book.getAuthor(), fragment)) {
+                result.add(book);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги, видані в заданому діапазоні років (межі включно).
+     *
+     * @param books колекція книг
+     * @param fromYear початковий рік
+     * @param toYear кінцевий рік
+     * @return список знайдених книг (порожній, якщо збігів немає)
+     */
+    static List<Book> searchByYearRange(List<Book> books, int fromYear, int toYear) {
+        List<Book> result = new ArrayList<>();
+        for (Book book : books) {
+            if (book.getYear() >= fromYear && book.getYear() <= toYear) {
+                result.add(book);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги, ціна яких потрапляє в заданий діапазон (межі включно).
+     *
+     * @param books колекція книг
+     * @param minPrice мінімальна ціна
+     * @param maxPrice максимальна ціна
+     * @return список знайдених книг (порожній, якщо збігів немає)
+     */
+    static List<Book> searchByPriceRange(List<Book> books, double minPrice, double maxPrice) {
+        List<Book> result = new ArrayList<>();
+        for (Book book : books) {
+            if (book.getPrice() >= minPrice && book.getPrice() <= maxPrice) {
+                result.add(book);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає книги заданого жанру.
+     *
+     * @param books колекція книг
+     * @param genre жанр
+     * @return список знайдених книг (порожній, якщо збігів немає)
+     */
+    static List<Book> searchByGenre(List<Book> books, Genre genre) {
+        List<Book> result = new ArrayList<>();
+        for (Book book : books) {
+            if (book.getGenre() == genre) {
+                result.add(book);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Шукає об'єкти заданого класу ієрархії, враховуючи успадкування:
+     * наприклад, пошук за {@link PaperBook} знаходить також підручники {@link Textbook},
+     * а пошук за {@link Book} — усі об'єкти.
+     *
+     * @param books колекція книг
+     * @param type клас, об'єкти якого шукаємо
+     * @return список знайдених книг (порожній, якщо збігів немає)
+     */
+    static List<Book> searchByType(List<Book> books, Class<? extends Book> type) {
+        List<Book> result = new ArrayList<>();
+        for (Book book : books) {
+            if (type.isInstance(book)) {
+                result.add(book);
+            }
+        }
+        return result;
     }
 
     /**
