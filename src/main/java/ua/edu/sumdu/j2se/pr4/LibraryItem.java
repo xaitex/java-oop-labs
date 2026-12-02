@@ -5,12 +5,12 @@ import java.util.UUID;
 /**
  * Позиція бібліотечного фонду: книга та кількість її примірників у бібліотеці.
  * Клас-обгортка над {@link Book}, що додає до книги інформацію про кількість.
- * Змінювати кількість може лише {@link Library} (метод доступний у межах пакета).
+ * Змінювати книгу та кількість може лише {@link Library} (методи доступні в межах пакета).
  * Позиція реалізує {@link Identifiable}: її ідентифікатор - UUID книги.
  */
 public class LibraryItem implements Identifiable {
 
-    private final Book book;
+    private Book book;
     private int quantity;
 
     /**
@@ -57,6 +57,24 @@ public class LibraryItem implements Identifiable {
      */
     public int getQuantity() {
         return quantity;
+    }
+
+    /**
+     * Замінює книгу позиції новою (модифікація, див. {@link Library#update(Book, Book)}).
+     *
+     * @param book нова книга (не null)
+     */
+    void setBook(Book book) {
+        this.book = book;
+    }
+
+    /**
+     * Встановлює нову кількість примірників (див. {@link Library#updateQuantity(Book, int)}).
+     *
+     * @param quantity нова кількість (більше 0)
+     */
+    void setQuantity(int quantity) {
+        this.quantity = quantity;
     }
 
     /**

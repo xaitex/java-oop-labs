@@ -2,6 +2,7 @@ package ua.edu.sumdu.j2se.pr4;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -17,7 +18,100 @@ public final class BookFactory {
     private static final List<String> BOOK_FIELDS =
             Arrays.asList("type", "uuid", "title", "author", "year", "price", "pages", "genre");
 
+    /** Підписи полів українською (назва поля - підпис) для меню, форм і повідомлень про помилки. */
+    private static final Map<String, String> LABELS = new LinkedHashMap<>();
+
+    static {
+        LABELS.put("type", "Вид книги");
+        LABELS.put("uuid", "UUID");
+        LABELS.put("title", "Назва");
+        LABELS.put("author", "Автор");
+        LABELS.put("year", "Рік видання");
+        LABELS.put("price", "Ціна, грн");
+        LABELS.put("pages", "Сторінок");
+        LABELS.put("genre", "Жанр");
+        LABELS.put("fileFormat", "Формат файлу");
+        LABELS.put("fileSizeMb", "Розмір файлу, МБ");
+        LABELS.put("coverType", "Обкладинка");
+        LABELS.put("weightGrams", "Вага, г");
+        LABELS.put("narrator", "Диктор");
+        LABELS.put("durationMinutes", "Тривалість, хв");
+        LABELS.put("subject", "Предмет");
+        LABELS.put("gradeLevel", "Клас (1-12)");
+    }
+
     private BookFactory() {
+    }
+
+    /**
+     * Повертає підпис поля українською.
+     *
+     * @param field назва поля (як у {@link Book#toFieldMap()})
+     * @return підпис поля або сама назва, якщо підпису немає
+     */
+    public static String fieldLabel(String field) {
+        String label = LABELS.get(field);
+        return label == null ? field : label;
+    }
+
+    /**
+     * Замінює в повідомленні технічні назви полів у лапках ('year') на підписи («Рік видання»).
+     *
+     * @param message повідомлення
+     * @return повідомлення з підписами полів
+     */
+    public static String withLabels(String message) {
+        String result = message;
+        for (Map.Entry<String, String> entry : LABELS.entrySet()) {
+            result = result.replace("'" + entry.getKey() + "'", "«" + entry.getValue() + "»");
+        }
+        return result;
+    }
+
+    /**
+     * Повертає поля, які користувач може змінити для заданого виду книги
+     * (усі поля, крім {@code type} і {@code uuid}).
+     *
+     * @param type назва класу книги
+     * @return список назв полів
+     * @throws IllegalArgumentException якщо вид книги невідомий
+     */
+    public static List<String> editableFields(String type) {
+        List<String> names = fieldNames(type);
+        names.remove("type");
+        names.remove("uuid");
+        return names;
+    }
+
+    /**
+     * Створює копію книги, у якій змінено одне поле. Значення перевіряється так само, як під час
+     * зчитування з файлу (числа, константи перерахувань, валідація в сетерах). Копія має той самий клас
+     * і той самий UUID, а сама книга не змінюється. У дійсних числах дозволено кому замість крапки.
+     *
+     * @param book книга-оригінал (не null)
+     * @param field назва поля, яке треба змінити (окрім {@code type} і {@code uuid})
+     * @param value нове текстове значення (для перерахувань - назва константи, наприклад {@code FICTION})
+     * @return нова книга зі зміненим полем
+     * @throws IllegalArgumentException якщо поле не можна змінити або значення некоректне
+     */
+    public static Book withField(Book book, String field, String value) {
+        if (book == null) {
+            throw new IllegalArgumentException("Книга не може бути null");
+        }
+        String type = book.getClass().getSimpleName();
+        if (!editableFields(type).contains(field)) {
+            throw new IllegalArgumentException("Поле '" + field + "' не можна змінити для типу " + type);
+        }
+        Map<String, String> fields = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : book.toFieldMap().entrySet()) {
+            fields.put(entry.getKey(), String.valueOf(entry.getValue()));
+        }
+        String newValue = value == null ? "" : value.trim();
+        if (field.equals("price") || field.equals("fileSizeMb")) {
+            newValue = newValue.replace(',', '.');
+        }
+        fields.put(field, newValue);
+        return create(fields);
     }
 
     /**
