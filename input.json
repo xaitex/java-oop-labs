@@ -1,57 +1,78 @@
-[
-  {
-    "type": "Book",
-    "title": "Кобзар",
-    "author": "Тарас Шевченко",
-    "year": 2020,
-    "price": 350.0,
-    "pages": 720,
-    "genre": "FICTION"
-  },
-  {
-    "type": "EBook",
-    "title": "Clean Code",
-    "author": "Robert Martin",
-    "year": 2019,
-    "price": 450.0,
-    "pages": 464,
-    "genre": "TECHNOLOGY",
-    "fileFormat": "PDF",
-    "fileSizeMb": 12.5
-  },
-  {
-    "type": "PaperBook",
-    "title": "Тигролови",
-    "author": "Іван Багряний",
-    "year": 2021,
-    "price": 280.5,
-    "pages": 304,
-    "genre": "FICTION",
-    "coverType": "HARDCOVER",
-    "weightGrams": 520
-  },
-  {
-    "type": "AudioBook",
-    "title": "Інститут",
-    "author": "Стівен Кінг",
-    "year": 2019,
-    "price": 399.0,
-    "pages": 576,
-    "genre": "FANTASY",
-    "narrator": "Олексій Богданович",
-    "durationMinutes": 1145
-  },
-  {
-    "type": "Textbook",
-    "title": "Алгебра",
-    "author": "Олександр Істер",
-    "year": 2022,
-    "price": 260.0,
-    "pages": 256,
-    "genre": "SCIENCE",
-    "coverType": "HARDCOVER",
-    "weightGrams": 450,
-    "subject": "Математика",
-    "gradeLevel": 8
-  }
-]
+{
+  "name": "Наукова бібліотека СумДУ",
+  "address": "м. Суми, вул. Римського-Корсакова, 2",
+  "books": [
+    {
+      "type": "Book",
+      "quantity": 5,
+      "title": "Кобзар",
+      "author": "Тарас Шевченко",
+      "year": 2020,
+      "price": 350.0,
+      "pages": 720,
+      "genre": "FICTION"
+    },
+    {
+      "type": "EBook",
+      "quantity": 3,
+      "title": "Clean Code",
+      "author": "Robert Martin",
+      "year": 2019,
+      "price": 450.0,
+      "pages": 464,
+      "genre": "TECHNOLOGY",
+      "fileFormat": "PDF",
+      "fileSizeMb": 12.5
+    },
+    {
+      "type": "PaperBook",
+      "quantity": 4,
+      "title": "Тигролови",
+      "author": "Іван Багряний",
+      "year": 2021,
+      "price": 280.5,
+      "pages": 304,
+      "genre": "FICTION",
+      "coverType": "HARDCOVER",
+      "weightGrams": 520
+    },
+    {
+      "type": "AudioBook",
+      "quantity": 2,
+      "title": "Інститут",
+      "author": "Стівен Кінг",
+      "year": 2019,
+      "price": 399.0,
+      "pages": 576,
+      "genre": "FANTASY",
+      "narrator": "Олексій Богданович",
+      "durationMinutes": 1145
+    },
+    {
+      "type": "Textbook",
+      "quantity": 25,
+      "title": "Алгебра",
+      "author": "Олександр Істер",
+      "year": 2022,
+      "price": 260.0,
+      "pages": 256,
+      "genre": "SCIENCE",
+      "coverType": "HARDCOVER",
+      "weightGrams": 450,
+      "subject": "Математика",
+      "gradeLevel": 8
+    },
+    {
+      "type": "EBook",
+      "quantity": 1,
+      "title": "Кобзар; Перевидання",
+      "author": "Тарас Шевченко",
+      "year": 2024,
+      "price": 120.0,
+      "pages": 720,
+      "genre": "FICTION",
+      "fileFormat": "EPUB",
+      "fileSizeMb": 1.0
+    }
+  ]
+}
