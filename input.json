@@ -3,14 +3,16 @@
   "address": "м. Суми, вул. Римського-Корсакова, 2",
   "books": [
     {
-      "type": "Book",
+      "type": "PaperBook",
       "quantity": 5,
       "title": "Кобзар",
       "author": "Тарас Шевченко",
       "year": 2020,
       "price": 350.0,
       "pages": 720,
-      "genre": "FICTION"
+      "genre": "FICTION",
+      "coverType": "HARDCOVER",
+      "weightGrams": 900
     },
     {
       "type": "EBook",

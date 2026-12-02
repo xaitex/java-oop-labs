@@ -21,7 +21,8 @@ class LibraryTest {
     }
 
     private static Book kobzar() {
-        return new Book("Кобзар", "Тарас Шевченко", 2020, 350.0, 720, Genre.FICTION);
+        return new PaperBook("Кобзар", "Тарас Шевченко", 2020, 350.0, 720, Genre.FICTION,
+                CoverType.HARDCOVER, 900);
     }
 
     @Test
@@ -56,9 +57,10 @@ class LibraryTest {
     @Test
     void booksThatDifferInAnyFieldOrClassShouldBeSeparateItems() {
         library.addNewBook(kobzar(), 1);
-        library.addNewBook(new Book("Кобзар", "Тарас Шевченко", 2020, 400.0, 720, Genre.FICTION), 1);
-        library.addNewBook(new PaperBook("Кобзар", "Тарас Шевченко", 2020, 350.0, 720, Genre.FICTION,
+        library.addNewBook(new PaperBook("Кобзар", "Тарас Шевченко", 2020, 400.0, 720, Genre.FICTION,
                 CoverType.HARDCOVER, 900), 1);
+        library.addNewBook(new EBook("Кобзар", "Тарас Шевченко", 2020, 350.0, 720, Genre.FICTION,
+                FileFormat.PDF, 5.0), 1);
         assertEquals(3, library.size());
     }
 
@@ -97,16 +99,16 @@ class LibraryTest {
         }
         library.addNewBook(kobzar(), 3);
         Map<String, Integer> counts = library.countCopiesByType();
-        assertEquals(Integer.valueOf(5), counts.get("Книга"));
+        assertEquals(Integer.valueOf(7), counts.get("Паперова книга"));
         assertEquals(Integer.valueOf(2), counts.get("Підручник"));
-        assertEquals(5, counts.size());
+        assertEquals(4, counts.size());
     }
 
     @Test
     void itemToStringShouldContainQuantity() {
         library.addNewBook(kobzar(), 4);
         String text = library.getItems().get(0).toString();
-        assertTrue(text.startsWith("Book{title='Кобзар'"));
+        assertTrue(text.startsWith("PaperBook{title='Кобзар'"));
         assertTrue(text.endsWith("примірників: 4"));
         assertTrue(library.toString().contains("books=1, copies=4"));
     }

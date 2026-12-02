@@ -190,6 +190,24 @@ public class Library {
     }
 
     /**
+     * Повертає всі книги бібліотеки, відсортовані в природному порядку класу {@link Book}
+     * (інтерфейс {@link Comparable}: за назвою, див. {@link Book#compareTo(Book)}).
+     * Сортується новий список, тому порядок позицій у самій бібліотеці не змінюється.
+     * Сортування {@link Collections#sort(List)} стабільне: книги з однаковим ключем
+     * залишаються в тому порядку, у якому їх додано до бібліотеки.
+     *
+     * @return новий відсортований список книг (порожній, якщо бібліотека порожня)
+     */
+    public List<Book> getSortedBooks() {
+        List<Book> books = new ArrayList<>();
+        for (LibraryItem item : items) {
+            books.add(item.getBook());
+        }
+        Collections.sort(books);
+        return books;
+    }
+
+    /**
      * Підраховує кількість примірників за видами книг (поліморфний виклик {@code getType()}).
      * Значення зберігаються в обгортках {@link Integer} (автоупакування).
      *

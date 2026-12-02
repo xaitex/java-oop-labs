@@ -1,13 +1,29 @@
 package ua.edu.sumdu.j2se.pr4;
 
+import java.text.Collator;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * Клас, що описує сутність "Книга" (Варіант 2) з валідацією вхідних даних.
+ * Абстрактний базовий клас сутності "Книга" (Варіант 2) з валідацією вхідних даних.
+ * Об'єкт класу Book створити неможливо: у програмі існують лише конкретні види книг
+ * ({@link EBook}, {@link PaperBook}, {@link AudioBook}, {@link Textbook}), а цей клас містить
+ * їхні спільні атрибути, валідацію та поведінку.
+ * <p>
+ * Клас реалізує інтерфейс {@link Comparable}: природний порядок книг - за назвою
+ * (див. {@link #compareTo(Book)}), тому список книг можна відсортувати методом
+ * {@code Collections.sort(...)} або {@code List.sort(null)}.
  */
-public class Book {
+public abstract class Book implements Comparable<Book> {
+
+    /**
+     * Правила порівняння рядків за українським алфавітом (і, ї, є, ґ стоять на своїх місцях,
+     * великі й малі літери спочатку вважаються однаковими).
+     */
+    private static final Collator TITLE_ORDER = Collator.getInstance(Locale.forLanguageTag("uk-UA"));
+
     private String title;
     private String author;
     private int year;
@@ -27,7 +43,7 @@ public class Book {
      * @param genre жанр книги (не null)
      * @throws IllegalArgumentException якщо будь-який параметр некоректний
      */
-    public Book(String title, String author, int year, double price, int pages, Genre genre) {
+    protected Book(String title, String author, int year, double price, int pages, Genre genre) {
         setTitle(title);
         setAuthor(author);
         setYear(year);
@@ -46,7 +62,7 @@ public class Book {
      * @param pages кількість сторінок
      * @throws IllegalArgumentException якщо будь-який параметр некоректний
      */
-    public Book(String title, String author, int year, double price, int pages) {
+    protected Book(String title, String author, int year, double price, int pages) {
         this(title, author, year, price, pages, Genre.OTHER);
     }
 
@@ -59,35 +75,8 @@ public class Book {
      * @param price ціна книги
      * @throws IllegalArgumentException якщо будь-який параметр некоректний
      */
-    public Book(String title, String author, int year, double price) {
+    protected Book(String title, String author, int year, double price) {
         this(title, author, year, price, 100);
-    }
-
-    /**
-     * Конструктор копіювання: створює нову книгу з тими самими даними, що й задана.
-     * Рядкові поля незмінні (String), тому копія повністю незалежна від оригіналу.
-     * Увага: для екземпляра похідного класу створюється копія саме типу Book (поля похідного класу не копіюються).
-     *
-     * @param other книга, яку потрібно скопіювати (не null)
-     * @throws IllegalArgumentException якщо other дорівнює null
-     */
-    public Book(Book other) {
-        this(requireNonNullBook(other).title, other.author, other.year, other.price, other.pages,
-                other.genre);
-    }
-
-    /**
-     * Допоміжний метод: перевіряє, що книгу для копіювання задано.
-     *
-     * @param other перевірювана книга
-     * @return та сама книга, якщо вона не null
-     * @throws IllegalArgumentException якщо other дорівнює null
-     */
-    private static Book requireNonNullBook(Book other) {
-        if (other == null) {
-            throw new IllegalArgumentException("Книга для копіювання не може бути null!");
-        }
-        return other;
     }
 
     /**
@@ -233,13 +222,11 @@ public class Book {
 
     /**
      * Повертає назву виду книги для відображення користувачу.
-     * Метод перевизначається в похідних класах (поліморфізм).
+     * Абстрактний метод: кожен конкретний клас ієрархії реалізує його по-своєму (поліморфізм).
      *
      * @return назва виду книги
      */
-    public String getType() {
-        return "Книга";
-    }
+    public abstract String getType();
 
     /**
      * Повертає текстове подання об'єкта. Назва типу береться з фактичного класу об'єкта,
@@ -269,5 +256,42 @@ public class Book {
     @Override
     public int hashCode() {
         return Objects.hash(title, author, year, price, pages, genre);
+    }
+
+    /**
+     * Порівнює книги для сортування. Критерій сортування - назва книги (атрибут базового класу),
+     * яка порівнюється за українським алфавітом без урахування регістру.
+     * Щоб порядок був однозначним, книги з однаковою назвою додатково впорядковуються
+     * за точним написанням назви, потім за автором, роком видання та назвою класу.
+     * Якщо всі ці значення збігаються, метод повертає 0, а стабільне сортування
+     * ({@code Collections.sort}) зберігає початковий порядок таких книг.
+     * Примітка: результат 0 не означає рівність за {@link #equals(Object)}, бо ціна,
+     * кількість сторінок і поля похідних класів у сортуванні не враховуються.
+     *
+     * @param other книга, з якою порівнюється поточна (не null)
+     * @return від'ємне число, 0 або додатне число, якщо поточна книга має стояти
+     *         відповідно раніше, на тому самому місці або пізніше за other
+     * @throws NullPointerException якщо other дорівнює null (вимога контракту Comparable)
+     */
+    @Override
+    public int compareTo(Book other) {
+        Objects.requireNonNull(other, "Книга для порівняння не може бути null");
+        int result = TITLE_ORDER.compare(title, other.title);
+        if (result == 0) {
+            result = title.compareTo(other.title);
+        }
+        if (result == 0) {
+            result = TITLE_ORDER.compare(author, other.author);
+        }
+        if (result == 0) {
+            result = author.compareTo(other.author);
+        }
+        if (result == 0) {
+            result = Integer.compare(year, other.year);
+        }
+        if (result == 0) {
+            result = getClass().getSimpleName().compareTo(other.getClass().getSimpleName());
+        }
+        return result;
     }
 }

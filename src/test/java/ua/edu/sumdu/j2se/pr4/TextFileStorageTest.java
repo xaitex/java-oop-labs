@@ -69,10 +69,11 @@ class TextFileStorageTest {
     void shouldEscapeSeparatorAndBackslash() throws IOException {
         TextFileStorage storage = new TextFileStorage(dir.resolve("input.txt"));
         Library library = new Library("Бібліотека; філія \\ 1", "Суми");
-        library.addNewBook(new Book("Java; Part \\ 1", "A;B", 2000, 10.0, 10, Genre.OTHER), 2);
+        library.addNewBook(new PaperBook("Java; Part \\ 1", "A;B", 2000, 10.0, 10, Genre.OTHER,
+                CoverType.PAPERBACK, 100), 2);
         storage.save(library);
         assertSameLibrary(library, storage.load().library());
-        assertEquals("Book;2;Java\\; Part \\\\ 1;A\\;B;2000;10.0;10;OTHER",
+        assertEquals("PaperBook;2;Java\\; Part \\\\ 1;A\\;B;2000;10.0;10;OTHER;PAPERBACK;100",
                 TextFileStorage.formatItem(library.getItems().get(0)));
     }
 
@@ -81,9 +82,9 @@ class TextFileStorageTest {
         Path file = dir.resolve("input.txt");
         Files.writeString(file, String.join("\n",
                 "Library;Бібліотека;Суми",
-                "Book;3;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION",
+                "PaperBook;3;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION;HARDCOVER;900",
                 "EBook;1;Clean Code;Robert Martin;2019;450.0;464;TECHNOLOGY;PDF;12.5",
-                "Book;2;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION"), StandardCharsets.UTF_8);
+                "PaperBook;2;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION;HARDCOVER;900"), StandardCharsets.UTF_8);
         LoadResult result = new TextFileStorage(file).load();
         assertFalse(result.hasErrors());
         assertEquals(2, result.library().size());
@@ -97,35 +98,37 @@ class TextFileStorageTest {
         Files.writeString(file, String.join("\n",
                 "﻿# коментар",
                 "Library;Бібліотека СумДУ;Суми",
-                "Book;3;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION",
+                "PaperBook;3;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION;HARDCOVER;900",
                 "Magazine;1;X;Y;2020;1.0;1;OTHER",
-                "Book;три;A;B;2000;1.0;1;OTHER",
-                "Book;0;A;B;2000;1.0;1;OTHER",
-                "Book;A;B;2000;1.0;1;OTHER",
+                "PaperBook;три;A;B;2000;1.0;1;OTHER;PAPERBACK;100",
+                "PaperBook;0;A;B;2000;1.0;1;OTHER;PAPERBACK;100",
+                "PaperBook;A;B;2000;1.0;1;OTHER;PAPERBACK;100",
                 "EBook;1;A;B;2019;abc;100;SCIENCE;PDF;1.0",
                 "Library;Інша;Київ",
                 "AudioBook;2;Інститут;Стівен Кінг;2019;399.0;576;FANTASY;Олексій Богданович;1145",
-                "Book;1;A;B;2000;1.0;1;OTHER\\"), StandardCharsets.UTF_8);
+                "PaperBook;1;A;B;2000;1.0;1;OTHER;PAPERBACK;100\\",
+                "Book;1;A;B;2000;1.0;1;OTHER"), StandardCharsets.UTF_8);
         LoadResult result = new TextFileStorage(file).load();
         Library library = result.library();
         assertEquals("Бібліотека СумДУ", library.getName());
         assertEquals(2, library.size());
         assertEquals(5, library.getTotalCopies());
         List<String> errors = result.errors();
-        assertEquals(7, errors.size());
+        assertEquals(8, errors.size());
         assertTrue(errors.get(0).startsWith("Рядок 4:") && errors.get(0).contains("Magazine"));
         assertTrue(errors.get(1).contains("кількість примірників має бути цілим числом"));
         assertTrue(errors.get(2).contains("більшою за 0"));
-        assertTrue(errors.get(3).contains("очікується 8 полів"));
+        assertTrue(errors.get(3).contains("очікується 10 полів"));
         assertTrue(errors.get(4).contains("price"));
         assertTrue(errors.get(5).contains("дані бібліотеки вже задано"));
         assertTrue(errors.get(6).startsWith("Рядок 11:"));
+        assertTrue(errors.get(7).startsWith("Рядок 12:") && errors.get(7).contains("абстрактний клас"));
     }
 
     @Test
     void fileWithoutLibraryRecordShouldUseDefaults() throws IOException {
         Path file = dir.resolve("input.txt");
-        Files.writeString(file, "Book;1;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION\nLibrary;;Суми\n",
+        Files.writeString(file, "PaperBook;1;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION;HARDCOVER;900\nLibrary;;Суми\n",
                 StandardCharsets.UTF_8);
         LoadResult result = new TextFileStorage(file).load();
         assertEquals(Library.DEFAULT_NAME, result.library().getName());

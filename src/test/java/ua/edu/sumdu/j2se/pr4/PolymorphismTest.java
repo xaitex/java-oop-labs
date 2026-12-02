@@ -12,7 +12,6 @@ class PolymorphismTest {
 
     private List<Book> createMixedList() {
         List<Book> books = new ArrayList<>();
-        books.add(new Book("A", "X", 2000, 10.0, 10, Genre.FICTION));
         books.add(new EBook("B", "Y", 2001, 20.0, 20, Genre.SCIENCE, FileFormat.PDF, 2.0));
         books.add(new PaperBook("C", "Z", 2002, 30.0, 30, Genre.HISTORY, CoverType.PAPERBACK, 300));
         books.add(new AudioBook("D", "W", 2003, 40.0, 40, Genre.FANTASY, "Narrator", 90));
@@ -23,27 +22,25 @@ class PolymorphismTest {
 
     @Test
     void shouldStoreAllTypesInOneList() {
-        assertEquals(5, createMixedList().size());
+        assertEquals(4, createMixedList().size());
     }
 
     @Test
     void shouldCallOverriddenMethodsThroughBaseReference() {
         List<Book> books = createMixedList();
-        assertEquals("Книга", books.get(0).getType());
-        assertEquals("Електронна книга", books.get(1).getType());
-        assertEquals("Паперова книга", books.get(2).getType());
-        assertEquals("Аудіокнига", books.get(3).getType());
-        assertEquals("Підручник", books.get(4).getType());
+        assertEquals("Електронна книга", books.get(0).getType());
+        assertEquals("Паперова книга", books.get(1).getType());
+        assertEquals("Аудіокнига", books.get(2).getType());
+        assertEquals("Підручник", books.get(3).getType());
     }
 
     @Test
     void toStringShouldUseActualClassName() {
         List<Book> books = createMixedList();
-        assertEquals(true, books.get(0).toString().startsWith("Book{"));
-        assertEquals(true, books.get(1).toString().startsWith("EBook{"));
-        assertEquals(true, books.get(2).toString().startsWith("PaperBook{"));
-        assertEquals(true, books.get(3).toString().startsWith("AudioBook{"));
-        assertEquals(true, books.get(4).toString().startsWith("Textbook{"));
+        assertEquals(true, books.get(0).toString().startsWith("EBook{"));
+        assertEquals(true, books.get(1).toString().startsWith("PaperBook{"));
+        assertEquals(true, books.get(2).toString().startsWith("AudioBook{"));
+        assertEquals(true, books.get(3).toString().startsWith("Textbook{"));
     }
 
     @Test
@@ -56,17 +53,10 @@ class PolymorphismTest {
 
     @Test
     void booksOfDifferentTypesShouldNotBeEqual() {
-        Book base = new Book("A", "X", 2000, 10.0, 10, Genre.FICTION);
+        Book base = new PaperBook("A", "X", 2000, 10.0, 10, Genre.FICTION, CoverType.PAPERBACK, 100);
         Book ebook = new EBook("A", "X", 2000, 10.0, 10, Genre.FICTION, FileFormat.PDF, 1.0);
         assertEquals(false, base.equals(ebook));
         assertEquals(false, ebook.equals(base));
     }
 
-    @Test
-    void copyConstructorShouldCreateBaseBookFromDerived() {
-        EBook ebook = new EBook("A", "X", 2000, 10.0, 10, Genre.FICTION, FileFormat.PDF, 1.0);
-        Book copy = new Book(ebook);
-        assertEquals("Книга", copy.getType());
-        assertEquals("A", copy.getTitle());
-    }
 }
