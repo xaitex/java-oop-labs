@@ -1,5 +1,7 @@
 package ua.edu.sumdu.j2se.pr4;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -206,6 +208,27 @@ public class Book {
             throw new IllegalArgumentException("Жанр книги не може бути null!");
         }
         this.genre = genre;
+    }
+
+    /**
+     * Повертає всі атрибути об'єкта у вигляді впорядкованої пари «назва поля — значення»
+     * для збереження у файл. Першим іде поле {@code type} з назвою фактичного класу,
+     * за яким під час зчитування визначається, об'єкт якого класу треба створити.
+     * Похідні класи перевизначають метод і додають власні поля (поліморфізм).
+     * Числа зберігаються як {@link Integer}/{@link Double}, перерахування — назвою константи.
+     *
+     * @return упорядкована мапа полів об'єкта
+     */
+    public Map<String, Object> toFieldMap() {
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("type", getClass().getSimpleName());
+        fields.put("title", title);
+        fields.put("author", author);
+        fields.put("year", year);
+        fields.put("price", price);
+        fields.put("pages", pages);
+        fields.put("genre", genre.name());
+        return fields;
     }
 
     /**

@@ -1,5 +1,6 @@
 package ua.edu.sumdu.j2se.pr4;
 
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -82,6 +83,19 @@ public class AudioBook extends Book {
      */
     public String getFormattedDuration() {
         return String.format("%d год %02d хв", durationMinutes / 60, durationMinutes % 60);
+    }
+
+    /**
+     * Повертає поля для збереження у файл: поля базового класу плюс диктор і тривалість.
+     *
+     * @return упорядкована мапа полів об'єкта
+     */
+    @Override
+    public Map<String, Object> toFieldMap() {
+        Map<String, Object> fields = super.toFieldMap();
+        fields.put("narrator", narrator);
+        fields.put("durationMinutes", durationMinutes);
+        return fields;
     }
 
     /**

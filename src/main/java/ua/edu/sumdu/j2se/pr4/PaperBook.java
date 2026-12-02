@@ -1,5 +1,6 @@
 package ua.edu.sumdu.j2se.pr4;
 
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -72,6 +73,19 @@ public class PaperBook extends Book {
                     "Вага має бути більшою за 0 і не більшою за " + MAX_WEIGHT_GRAMS + " г!");
         }
         this.weightGrams = weightGrams;
+    }
+
+    /**
+     * Повертає поля для збереження у файл: поля базового класу плюс обкладинка та вага.
+     *
+     * @return упорядкована мапа полів об'єкта
+     */
+    @Override
+    public Map<String, Object> toFieldMap() {
+        Map<String, Object> fields = super.toFieldMap();
+        fields.put("coverType", coverType.name());
+        fields.put("weightGrams", weightGrams);
+        return fields;
     }
 
     /**
