@@ -6,9 +6,6 @@ import java.util.Objects;
  * Клас, що описує сутність "Книга" (Варіант 2) з валідацією вхідних даних.
  */
 public class Book {
-    /** Кількість усіх створених об'єктів класу Book (спільна для всього класу). */
-    private static int count = 0;
-
     private String title;
     private String author;
     private int year;
@@ -18,7 +15,7 @@ public class Book {
 
     /**
      * Основний конструктор для створення об'єкта книги.
-     * Виконує валідацію всіх вхідних параметрів через сетери та збільшує лічильник об'єктів.
+     * Виконує валідацію всіх вхідних параметрів через сетери.
      *
      * @param title назва книги (не може бути порожньою)
      * @param author автор книги (не може бути порожнім)
@@ -35,7 +32,6 @@ public class Book {
         setPrice(price);
         setPages(pages);
         setGenre(genre);
-        count++;
     }
 
     /**
@@ -68,6 +64,7 @@ public class Book {
     /**
      * Конструктор копіювання: створює нову книгу з тими самими даними, що й задана.
      * Рядкові поля незмінні (String), тому копія повністю незалежна від оригіналу.
+     * Увага: для екземпляра похідного класу створюється копія саме типу Book (поля похідного класу не копіюються).
      *
      * @param other книга, яку потрібно скопіювати (не null)
      * @throws IllegalArgumentException якщо other дорівнює null
@@ -90,14 +87,6 @@ public class Book {
         }
         return other;
     }
-
-    /**
-     * Повертає кількість об'єктів Book, створених від початку роботи програми.
-     * Враховуються об'єкти, створені будь-яким конструктором, зокрема конструктором копіювання.
-     *
-     * @return кількість створених об'єктів
-     */
-    public static int getCount() { return count; }
 
     /**
      * Повертає назву книги.
@@ -219,10 +208,26 @@ public class Book {
         this.genre = genre;
     }
 
+    /**
+     * Повертає назву виду книги для відображення користувачу.
+     * Метод перевизначається в похідних класах (поліморфізм).
+     *
+     * @return назва виду книги
+     */
+    public String getType() {
+        return "Книга";
+    }
+
+    /**
+     * Повертає текстове подання об'єкта. Назва типу береться з фактичного класу об'єкта,
+     * тому для похідних класів виводиться їхня власна назва.
+     *
+     * @return рядок з даними книги
+     */
     @Override
     public String toString() {
-        return String.format("Book{title='%s', author='%s', year=%d, price=%.2f грн, pages=%d, genre=%s}",
-                title, author, year, price, pages, genre);
+        return String.format("%s{title='%s', author='%s', year=%d, price=%.2f грн, pages=%d, genre=%s}",
+                getClass().getSimpleName(), title, author, year, price, pages, genre);
     }
 
     @Override

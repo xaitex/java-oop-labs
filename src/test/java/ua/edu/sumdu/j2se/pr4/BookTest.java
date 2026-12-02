@@ -55,26 +55,6 @@ class BookTest {
     }
 
     @Test
-    void staticCounterShouldCountCreatedObjects() {
-        int before = Book.getCount();
-        Book first = new Book("A", "B", 2000, 10.0, 10);
-        assertEquals(before + 1, Book.getCount());
-
-        new Book(first);
-        assertEquals(before + 2, Book.getCount());
-
-        new Book("A", "B", 2000, 10.0);
-        assertEquals(before + 3, Book.getCount());
-    }
-
-    @Test
-    void staticCounterShouldNotCountFailedCreation() {
-        int before = Book.getCount();
-        assertThrows(IllegalArgumentException.class, () -> new Book("", "B", 2000, 10.0, 10));
-        assertEquals(before, Book.getCount());
-    }
-
-    @Test
     void genreShouldDefaultToOtherAndRejectNull() {
         Book book = new Book("A", "B", 2000, 10.0, 10);
         assertEquals(Genre.OTHER, book.getGenre());
