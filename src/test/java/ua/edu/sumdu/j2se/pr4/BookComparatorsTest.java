@@ -1,7 +1,6 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,8 +11,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Автотести JUnit 5 для критеріїв сортування - анонімних внутрішніх класів {@link BookComparators},
- * що реалізують інтерфейс {@link Comparator}.
+ * Автотести JUnit 5 для критеріїв сортування - лямбда-виразів {@link BookComparators},
+ * що реалізують функціональний інтерфейс {@link Comparator}.
  */
 class BookComparatorsTest {
 
@@ -37,13 +36,16 @@ class BookComparatorsTest {
     }
 
     @Test
-    void everyCriterionShouldBeAnonymousInnerClassImplementingComparator() {
+    void everyCriterionShouldBeLambdaNotAnonymousClass() {
         for (Comparator<Book> comparator : all()) {
             Class<?> type = comparator.getClass();
-            assertTrue(type.isAnonymousClass(), type.getName());
-            assertEquals(BookComparators.class, type.getEnclosingClass());
+            assertTrue(type.isSynthetic(), type.getName());
+            assertTrue(type.isHidden(), type.getName());
+            assertFalse(type.isAnonymousClass(), type.getName());
+            assertTrue(type.getName().contains("$$Lambda"), type.getName());
             assertTrue(Comparator.class.isAssignableFrom(type));
         }
+        assertThrows(ClassNotFoundException.class, () -> Class.forName(BookComparators.class.getName() + "$1"));
     }
 
     @Test
@@ -91,6 +93,38 @@ class BookComparatorsTest {
     }
 
     @Test
+    void booksWithAllKeysEqualShouldBeOrderedByTitleForEveryCriterion() {
+        List<Book> books = new ArrayList<>();
+        for (String title : Arrays.asList("Яр", "Абетка", "Їжак", "Ґудзик")) {
+            books.add(new PaperBook(title, "Автор", 2020, 100.0, 10, Genre.OTHER, CoverType.PAPERBACK, 100));
+        }
+        for (Comparator<Book> comparator : all()) {
+            List<Book> sorted = new ArrayList<>(books);
+            sorted.sort(comparator);
+            assertEquals(Arrays.asList("Абетка", "Ґудзик", "Їжак", "Яр"), titlesOf(sorted));
+        }
+    }
+
+    @Test
+    void lambdaShouldGiveSameOrderAsAnonymousClassFromPreviousLab() {
+        Comparator<Book> anonymousByYear = new Comparator<Book>() {
+            @Override
+            public int compare(Book o1, Book o2) {
+                int result = Integer.compare(o2.getYear(), o1.getYear());
+                if (result == 0) {
+                    result = o1.compareTo(o2);
+                }
+                return result;
+            }
+        };
+        List<Book> expected = new ArrayList<>(BookFactoryTest.allTypes());
+        List<Book> actual = new ArrayList<>(expected);
+        Collections.sort(expected, anonymousByYear);
+        Collections.sort(actual, BookComparators.BY_YEAR_DESC);
+        assertEquals(expected, actual);
+    }
+
+    @Test
     void everyComparatorShouldFollowComparatorContract() {
         List<Book> books = new ArrayList<>(BookFactoryTest.allTypes());
         books.add(new SimpleBook("Кобзар", "Тарас Шевченко", 2020, 350.0, 720, Genre.FICTION));
@@ -124,14 +158,10 @@ class BookComparatorsTest {
 
     @Test
     void comparingWithNullShouldThrow() {
-        final Book book = BookFactoryTest.allTypes().get(0);
-        for (final Comparator<Book> comparator : all()) {
-            assertThrows(NullPointerException.class, new Executable() {
-                @Override
-                public void execute() throws Throwable {
-                    comparator.compare(book, null);
-                }
-            });
+        Book book = BookFactoryTest.allTypes().get(0);
+        for (Comparator<Book> comparator : all()) {
+            assertThrows(NullPointerException.class, () -> comparator.compare(book, null));
+            assertThrows(NullPointerException.class, () -> comparator.compare(null, book));
         }
     }
 }

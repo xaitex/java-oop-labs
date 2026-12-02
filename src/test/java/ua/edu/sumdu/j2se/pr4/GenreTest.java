@@ -1,7 +1,6 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -17,19 +16,9 @@ class GenreTest {
 
     @Test
     void fromNumberShouldRejectOutOfRange() {
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                Genre.fromNumber(0);
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> Genre.fromNumber(0));
         assertThrows(IllegalArgumentException.class,
-                new Executable() {
-                    @Override
-                    public void execute() throws Throwable {
-                        Genre.fromNumber(Genre.values().length + 1);
-                    }
-                });
+                () -> Genre.fromNumber(Genre.values().length + 1));
     }
 
     @Test

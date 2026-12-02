@@ -1,7 +1,6 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -44,53 +43,23 @@ class TextbookTest {
 
     @Test
     void shouldRejectInvalidOwnFields() {
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new Textbook("A", "B", 2000, 10.0, 10, Genre.OTHER, CoverType.PAPERBACK, 100, "", 5);
-            }
-        });
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new Textbook("A", "B", 2000, 10.0, 10, Genre.OTHER, CoverType.PAPERBACK, 100, "Фізика", 0);
-            }
-        });
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new Textbook("A", "B", 2000, 10.0, 10, Genre.OTHER, CoverType.PAPERBACK, 100, "Фізика", 13);
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> new Textbook("A", "B", 2000, 10.0, 10,
+                Genre.OTHER, CoverType.PAPERBACK, 100, "", 5));
+        assertThrows(IllegalArgumentException.class, () -> new Textbook("A", "B", 2000, 10.0, 10,
+                Genre.OTHER, CoverType.PAPERBACK, 100, "Фізика", 0));
+        assertThrows(IllegalArgumentException.class, () -> new Textbook("A", "B", 2000, 10.0, 10,
+                Genre.OTHER, CoverType.PAPERBACK, 100, "Фізика", 13));
         Textbook book = create();
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                book.setSubject(null);
-            }
-        });
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                book.setGradeLevel(-3);
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> book.setSubject(null));
+        assertThrows(IllegalArgumentException.class, () -> book.setGradeLevel(-3));
     }
 
     @Test
     void shouldValidateParentFieldsThroughSuperConstructor() {
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new Textbook("A", "B", 2000, 10.0, 10, Genre.OTHER, null, 100, "Фізика", 7);
-            }
-        });
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new Textbook("A", "B", 2000, 10.0, 0, Genre.OTHER, CoverType.PAPERBACK, 100, "Фізика", 7);
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> new Textbook("A", "B", 2000, 10.0, 10,
+                Genre.OTHER, null, 100, "Фізика", 7));
+        assertThrows(IllegalArgumentException.class, () -> new Textbook("A", "B", 2000, 10.0, 0,
+                Genre.OTHER, CoverType.PAPERBACK, 100, "Фізика", 7));
     }
 
     @Test
