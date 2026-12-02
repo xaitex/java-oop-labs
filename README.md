@@ -1,6 +1,6 @@
 ### Java OOP labs (Варіант 2 — Book)
 
-Практичні роботи №4-№17 з дисципліни «Об'єктно-орієнтоване програмування на мові Java».
+Практичні роботи №4-№18 з дисципліни «Об'єктно-орієнтоване програмування на мові Java».
 Практична №12 (збереження в базі даних через JDBC) виконана в окремій гілці `feature/lab12-jdbc`, яка не зливається в `main`.
 
 #### Ієрархія класів
@@ -14,6 +14,32 @@ abstract Book implements Comparable<Book>, Identifiable (UUID, назва, ав�
 ```
 
 Драйвер - `BookDriver`.
+
+#### Власні винятки (Практична №18)
+
+```
+IllegalArgumentException
+└── InvalidFieldValueException   (getField(), getValue(), getFieldLabel())
+RuntimeException
+└── LibraryException
+    ├── BookNotFoundException    (getBook(), getUuid())
+    └── DuplicateBookException   (getExistingUuid())
+```
+
+- `InvalidFieldValueException` - некоректне значення поля: кидають сетери (а отже й конструктори) `Book`
+  та всіх видів книг, `BookFactory` під час розбору тексту (не число, невідома константа) і `Library`
+  при недопустимій кількості примірників. Успадковує `IllegalArgumentException`, тому старий код
+  зчитування файлів і GUI працює без змін.
+- `BookNotFoundException` - операція над книгою, якої немає у фонді: `update`, `updateQuantity`, `delete`
+  (з практичної №18 замість повернення `false`) і новий `Library.getByUuid(UUID)`.
+- `DuplicateBookException` - `update` створив би дублікат іншої позиції, або `addNewBook` отримав
+  іншу книгу з уже зайнятим UUID.
+
+Драйвер перехоплює кожен виняток окремо і виводить зрозуміле повідомлення (для поля - його підпис і
+введене значення); книга при цьому не змінюється, програма не завершується, користувач повертається до
+меню. Додатковий `catch (LibraryException | IllegalArgumentException e)` навколо пунктів головного меню
+гарантує повернення до меню навіть для непередбаченої помилки. Кидання винятків перевіряє
+`CustomExceptionsTest` (12 тестів з `assertThrows()`).
 
 #### Модифікація та видалення книг (Практична №17)
 
