@@ -1,20 +1,32 @@
 package ua.edu.sumdu.j2se.pr4;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /**
  * Драйвер-клас із консольним меню для роботи зі спільним списком книг.
  * Ієрархія: {@link Book} -> {@link EBook}, {@link PaperBook}, {@link AudioBook};
  * {@link PaperBook} -> {@link Textbook}.
- * Об'єкти всіх типів зберігаються в одному списку {@code ArrayList<Book>},
- * який на початку роботи програми порожній.
+ * Об'єкти всіх типів зберігаються в одному списку {@code ArrayList<Book>}.
+ * Під час запуску колекція заповнюється даними з файлу (input.txt або input.json),
+ * а під час завершення роботи її актуальний вміст записується назад у той самий файл.
  */
 public class BookDriver {
+
+    /** Текстовий файл даних (основне завдання). */
+    private static final String TXT_FILE = "input.txt";
+    /** JSON-файл даних (додаткове завдання). */
+    private static final String JSON_FILE = "input.json";
 
     /**
      * Дані, спільні для всіх видів книг (поля базового класу {@link Book}).
@@ -32,14 +44,36 @@ public class BookDriver {
         scanner.useLocale(Locale.US);
         printHeader();
 
-        List<Book> books = new ArrayList<>();
+        ArrayList<Book> books = new ArrayList<>();
+        try {
+            BookStorage storage = chooseStorage(scanner);
+            boolean fileHadProblems = loadBooks(storage, books);
+            try {
+                runMenu(scanner, books);
+            } catch (NoSuchElementException e) {
+                System.out.println("\nВведення завершено — завершення роботи програми...");
+            }
+            saveBooks(storage, books, fileHadProblems);
+        } catch (NoSuchElementException e) {
+            System.out.println("\nВведення завершено до вибору файлу — програму зупинено без змін у файлах.");
+        }
+        scanner.close();
+    }
 
+    /**
+     * Головний цикл консольного меню.
+     *
+     * @param scanner джерело введення
+     * @param books колекція книг
+     * @throws NoSuchElementException якщо введення закінчилося (кінець потоку)
+     */
+    private static void runMenu(Scanner scanner, List<Book> books) {
         boolean running = true;
         while (running) {
             System.out.println("\n=== ГОЛОВНЕ МЕНЮ ===");
             System.out.println("1. Створити новий об'єкт");
             System.out.println("2. Вивести інформацію про всі об'єкти");
-            System.out.println("3. Завершити роботу програми");
+            System.out.println("3. Завершити роботу програми (зі збереженням у файл)");
             System.out.print("Ваш вибір: ");
             String choice = scanner.nextLine().trim();
 
@@ -58,7 +92,6 @@ public class BookDriver {
                     System.out.println("Помилка: невідомий пункт меню! Введіть число від 1 до 3.");
             }
         }
-        scanner.close();
     }
 
     /**
@@ -66,12 +99,92 @@ public class BookDriver {
      */
     private static void printHeader() {
         System.out.println("==============================================");
-        System.out.println(" Практична робота №8 (Варіант 2)");
-        System.out.println(" Розширення ієрархії класів, поліморфізм");
+        System.out.println(" Практична робота №9 (Варіант 2)");
+        System.out.println(" Ієрархія успадкування, зберігання даних у файлах");
         System.out.println(" Book -> EBook, PaperBook, AudioBook");
         System.out.println(" PaperBook -> Textbook");
         System.out.println(" Виконав: Бруяка Віталій, група ІН-42");
         System.out.println("==============================================");
+    }
+
+    /**
+     * Пропонує обрати формат файлу даних: input.txt (основне завдання) або input.json (додаткове).
+     * Порожнє введення означає вибір input.txt.
+     *
+     * @param scanner джерело введення
+     * @return сховище для обраного файлу
+     */
+    private static BookStorage chooseStorage(Scanner scanner) {
+        while (true) {
+            System.out.println("\nОберіть файл даних:");
+            System.out.println("1. " + TXT_FILE + " (текстовий формат)");
+            System.out.println("2. " + JSON_FILE + " (формат JSON)");
+            System.out.print("Ваш вибір [1]: ");
+            String choice = scanner.nextLine().trim();
+            if (choice.isEmpty() || choice.equals("1")) {
+                return new TextFileStorage(Paths.get(TXT_FILE));
+            }
+            if (choice.equals("2")) {
+                return new JsonFileStorage(Paths.get(JSON_FILE));
+            }
+            System.out.println("Помилка: введіть 1 або 2.");
+        }
+    }
+
+    /**
+     * Зчитує об'єкти з файлу й додає їх до колекції. Некоректні записи пропускаються з повідомленням.
+     * Якщо файлу немає, колекція залишається порожньою.
+     *
+     * @param storage сховище
+     * @param books колекція, до якої додаються об'єкти
+     * @return {@code true}, якщо у файлі були помилки (тоді перед перезаписом буде зроблено резервну копію)
+     */
+    private static boolean loadBooks(BookStorage storage, List<Book> books) {
+        Path path = storage.getPath();
+        if (!Files.exists(path)) {
+            System.out.println("Файл " + path + " не знайдено — колекція порожня."
+                    + " Файл буде створено під час завершення роботи.");
+            return false;
+        }
+        try {
+            LoadResult result = storage.load();
+            for (String error : result.errors()) {
+                System.out.println("  Попередження: " + error);
+            }
+            books.addAll(result.books());
+            System.out.println("Зчитано з файлу " + path + ": " + result.books().size() + " об'єкт(ів)"
+                    + (result.hasErrors() ? ", пропущено некоректних записів: " + result.errors().size() : "") + ".");
+            return result.hasErrors();
+        } catch (IOException e) {
+            System.out.println("Помилка читання файлу " + path + ": " + e.getMessage() + ". Колекція порожня.");
+            return true;
+        } catch (IllegalArgumentException e) {
+            System.out.println("Файл " + path + " пошкоджено: " + e.getMessage() + ". Колекція порожня.");
+            return true;
+        }
+    }
+
+    /**
+     * Записує всю колекцію у файл під час завершення роботи. Якщо під час зчитування у файлі
+     * були помилки, спершу зберігає його оригінал як резервну копію {@code *.bak}, щоб не втратити дані.
+     *
+     * @param storage сховище
+     * @param books колекція книг
+     * @param backupFirst чи робити резервну копію перед перезаписом
+     */
+    private static void saveBooks(BookStorage storage, List<Book> books, boolean backupFirst) {
+        Path path = storage.getPath();
+        try {
+            if (backupFirst && Files.exists(path)) {
+                Path backup = path.resolveSibling(path.getFileName() + ".bak");
+                Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
+                System.out.println("Оригінальний файл із помилками збережено як " + backup + ".");
+            }
+            storage.save(books);
+            System.out.println("Збережено у файл " + path + ": " + books.size() + " об'єкт(ів).");
+        } catch (IOException e) {
+            System.out.println("Помилка запису файлу " + path + ": " + e.getMessage());
+        }
     }
 
     /**
