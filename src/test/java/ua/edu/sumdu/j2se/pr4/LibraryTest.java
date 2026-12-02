@@ -106,9 +106,10 @@ class LibraryTest {
 
     @Test
     void itemToStringShouldContainQuantity() {
-        library.addNewBook(kobzar(), 4);
+        Book book = kobzar();
+        library.addNewBook(book, 4);
         String text = library.getItems().get(0).toString();
-        assertTrue(text.startsWith("PaperBook{title='Кобзар'"));
+        assertTrue(text.startsWith("PaperBook{uuid=" + book.getUuid() + ", title='Кобзар'"));
         assertTrue(text.endsWith("примірників: 4"));
         assertTrue(library.toString().contains("books=1, copies=4"));
     }

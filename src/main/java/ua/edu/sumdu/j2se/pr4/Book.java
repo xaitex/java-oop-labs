@@ -208,7 +208,7 @@ public abstract class Book implements Comparable<Book>, Identifiable {
     /**
      * Повертає всі атрибути об'єкта у вигляді впорядкованої пари «назва поля — значення»
      * для збереження у файл. Першим іде поле {@code type} з назвою фактичного класу,
-     * за яким під час зчитування визначається, об'єкт якого класу треба створити.
+     * за яким під час зчитування визначається, об'єкт якого класу треба створити, другим - {@code uuid}.
      * Похідні класи перевизначають метод і додають власні поля (поліморфізм).
      * Числа зберігаються як {@link Integer}/{@link Double}, перерахування — назвою константи.
      *
@@ -217,6 +217,7 @@ public abstract class Book implements Comparable<Book>, Identifiable {
     public Map<String, Object> toFieldMap() {
         Map<String, Object> fields = new LinkedHashMap<>();
         fields.put("type", getClass().getSimpleName());
+        fields.put("uuid", uuid.toString());
         fields.put("title", title);
         fields.put("author", author);
         fields.put("year", year);

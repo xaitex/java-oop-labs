@@ -9,11 +9,13 @@ import java.util.Map;
  * Фабрика, що відновлює об'єкти ієрархії {@link Book} з текстових значень полів,
  * прочитаних із файлу. За полем {@code type} визначається клас, який треба створити.
  * Набір і порядок полів кожного типу збігається з {@link Book#toFieldMap()}.
+ * Поле {@code uuid} необов'язкове: якщо воно є, книга отримує збережений UUID (ідентифікатор
+ * не змінюється між запусками), інакше - новий випадковий UUID.
  */
 public final class BookFactory {
 
     private static final List<String> BOOK_FIELDS =
-            Arrays.asList("type", "title", "author", "year", "price", "pages", "genre");
+            Arrays.asList("type", "uuid", "title", "author", "year", "price", "pages", "genre");
 
     private BookFactory() {
     }
@@ -72,6 +74,34 @@ public final class BookFactory {
         int pages = parseInt(fields, "pages");
         Genre genre = parseEnum(Genre.class, fields, "genre");
 
+        Book book = createOfType(type, fields, title, author, year, price, pages, genre);
+        String uuid = fields.get("uuid");
+        if (uuid != null) {
+            try {
+                book.restoreUuid(UuidParser.parse(uuid));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Поле 'uuid': " + e.getMessage());
+            }
+        }
+        return book;
+    }
+
+    /**
+     * Створює об'єкт конкретного класу ієрархії за назвою типу.
+     *
+     * @param type назва класу
+     * @param fields текстові поля книги (для полів похідного класу)
+     * @param title назва
+     * @param author автор
+     * @param year рік видання
+     * @param price ціна
+     * @param pages кількість сторінок
+     * @param genre жанр
+     * @return створений об'єкт з новим UUID
+     * @throws IllegalArgumentException якщо дані некоректні
+     */
+    private static Book createOfType(String type, Map<String, String> fields, String title, String author,
+                                     int year, double price, int pages, Genre genre) {
         switch (type) {
             case "EBook":
                 return new EBook(title, author, year, price, pages, genre,

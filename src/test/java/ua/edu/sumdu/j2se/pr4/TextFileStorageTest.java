@@ -62,7 +62,8 @@ class TextFileStorageTest {
         storage.save(storage.load().library());
         assertEquals(first, Files.readString(file, StandardCharsets.UTF_8));
         assertTrue(first.contains("Library;Наукова бібліотека СумДУ;м. Суми, вул. Римського-Корсакова, 2"));
-        assertTrue(first.contains("Textbook;5;Алгебра;"));
+        Book algebra = storage.load().library().getItems().get(4).getBook();
+        assertTrue(first.contains("Textbook;5;" + algebra.getUuid() + ";Алгебра;"));
     }
 
     @Test
@@ -73,7 +74,8 @@ class TextFileStorageTest {
                 CoverType.PAPERBACK, 100), 2);
         storage.save(library);
         assertSameLibrary(library, storage.load().library());
-        assertEquals("PaperBook;2;Java\\; Part \\\\ 1;A\\;B;2000;10.0;10;OTHER;PAPERBACK;100",
+        Book book = library.getItems().get(0).getBook();
+        assertEquals("PaperBook;2;" + book.getUuid() + ";Java\\; Part \\\\ 1;A\\;B;2000;10.0;10;OTHER;PAPERBACK;100",
                 TextFileStorage.formatItem(library.getItems().get(0)));
     }
 
@@ -118,7 +120,7 @@ class TextFileStorageTest {
         assertTrue(errors.get(0).startsWith("Рядок 4:") && errors.get(0).contains("Magazine"));
         assertTrue(errors.get(1).contains("кількість примірників має бути цілим числом"));
         assertTrue(errors.get(2).contains("більшою за 0"));
-        assertTrue(errors.get(3).contains("очікується 10 полів"));
+        assertTrue(errors.get(3).contains("очікується 11 полів (з кількістю примірників і UUID) або 10 (без UUID)"));
         assertTrue(errors.get(4).contains("price"));
         assertTrue(errors.get(5).contains("дані бібліотеки вже задано"));
         assertTrue(errors.get(6).startsWith("Рядок 11:"));

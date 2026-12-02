@@ -14,12 +14,14 @@ import java.util.Map;
  *
  * <p>Формат: один запис на рядок, поля розділені символом {@code ;}. Рядок {@code Library} задає назву
  * та адресу бібліотеки, кожен інший рядок - книгу: першим іде тип (назва класу), другим - кількість
- * примірників, далі атрибути книги:</p>
+ * примірників, третім - UUID книги, далі атрибути книги:</p>
  * <pre>
  * Library;Наукова бібліотека СумДУ;м. Суми, вул. Римського-Корсакова, 2
- * Book;3;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION
- * EBook;1;Clean Code;Robert Martin;2019;450.0;464;TECHNOLOGY;PDF;12.5
+ * PaperBook;3;6f1c2b9e-...;Кобзар;Тарас Шевченко;2020;350.0;720;FICTION;HARDCOVER;900
+ * EBook;1;0d4a7c31-...;Clean Code;Robert Martin;2019;450.0;464;TECHNOLOGY;PDF;12.5
  * </pre>
+ * <p>Рядки старого формату без UUID теж приймаються: книга отримує новий UUID, який буде записано
+ * у файл під час наступного збереження.</p>
  * <p>Символи {@code ;} і {@code \} у значеннях екрануються як {@code \;} і {@code \\}.
  * Порожні рядки та рядки, що починаються з {@code #}, ігноруються. Файл читається й пишеться в UTF-8.
  * Якщо однакова книга трапляється у файлі кілька разів, кількості примірників додаються.</p>
@@ -85,9 +87,9 @@ public class TextFileStorage implements BookStorage {
     public void save(Library library) throws IOException {
         String nl = System.lineSeparator();
         StringBuilder sb = new StringBuilder();
-        sb.append("# Практична робота №15 - бібліотека. Один запис на рядок, поля через ';'.").append(nl);
+        sb.append("# Практична робота №16 - бібліотека. Один запис на рядок, поля через ';'.").append(nl);
         sb.append("# Library;назва;адреса").append(nl);
-        sb.append("# Тип;кількість;назва;автор;рік;ціна;сторінки;жанр;... (Book - абстрактний, лише конкретні види)").append(nl);
+        sb.append("# Тип;кількість;uuid;назва;автор;рік;ціна;сторінки;жанр;... (Book - абстрактний, лише конкретні види)").append(nl);
         sb.append("# EBook;...;жанр;формат;розмір_МБ | PaperBook;...;жанр;обкладинка;вага_г").append(nl);
         sb.append("# AudioBook;...;жанр;диктор;тривалість_хв | Textbook;...;обкладинка;вага_г;предмет;клас").append(nl);
         sb.append(LIBRARY_RECORD).append(SEPARATOR).append(escape(library.getName()))
@@ -152,18 +154,22 @@ public class TextFileStorage implements BookStorage {
     }
 
     /**
-     * Створює книгу з полів рядка (без кількості примірників).
+     * Створює книгу з полів рядка (без кількості примірників). Підтримуються рядки з UUID
+     * (тип, кількість, uuid, атрибути) і рядки старого формату без UUID (тоді UUID генерується).
      *
-     * @param values поля рядка: тип, кількість, атрибути книги
+     * @param values поля рядка: тип, кількість, [uuid,] атрибути книги
      * @return створена книга
      * @throws IllegalArgumentException якщо тип невідомий, кількість полів неправильна або дані некоректні
      */
     static Book parseBook(List<String> values) {
         String type = values.get(0).trim();
         List<String> names = BookFactory.fieldNames(type);
-        if (values.size() != names.size() + 1) {
+        if (values.size() == names.size()) {
+            names.remove("uuid");
+        } else if (values.size() != names.size() + 1) {
             throw new IllegalArgumentException("для типу " + type + " очікується " + (names.size() + 1)
-                    + " полів (з кількістю примірників), отримано " + values.size());
+                    + " полів (з кількістю примірників і UUID) або " + names.size()
+                    + " (без UUID), отримано " + values.size());
         }
         Map<String, String> fields = new LinkedHashMap<>();
         fields.put("type", type);

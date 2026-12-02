@@ -5,6 +5,7 @@
     {
       "type": "PaperBook",
       "quantity": 5,
+      "uuid": "f5ba4fc5-1a48-4417-a5ea-a4f0888356ff",
       "title": "Кобзар",
       "author": "Тарас Шевченко",
       "year": 2020,
@@ -17,6 +18,7 @@
     {
       "type": "EBook",
       "quantity": 3,
+      "uuid": "5ef1886e-733e-437e-be6e-65dcbfb0aa56",
       "title": "Clean Code",
       "author": "Robert Martin",
       "year": 2019,
@@ -29,6 +31,7 @@
     {
       "type": "PaperBook",
       "quantity": 4,
+      "uuid": "503e28ef-5cde-400b-a6ff-529d4c5a3bfa",
       "title": "Тигролови",
       "author": "Іван Багряний",
       "year": 2021,
@@ -41,6 +44,7 @@
     {
       "type": "AudioBook",
       "quantity": 2,
+      "uuid": "f693eaa3-d1cd-4727-b1be-bebe3eda9395",
       "title": "Інститут",
       "author": "Стівен Кінг",
       "year": 2019,
@@ -53,6 +57,7 @@
     {
       "type": "Textbook",
       "quantity": 25,
+      "uuid": "65a657ac-55cd-4e9e-b821-158693ce6a41",
       "title": "Алгебра",
       "author": "Олександр Істер",
       "year": 2022,
@@ -67,6 +72,7 @@
     {
       "type": "EBook",
       "quantity": 1,
+      "uuid": "e6b69514-ef4f-4853-9846-d31d1da2018f",
       "title": "Кобзар; Перевидання",
       "author": "Тарас Шевченко",
       "year": 2024,
