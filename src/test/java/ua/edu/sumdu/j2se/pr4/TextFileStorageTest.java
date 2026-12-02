@@ -1,7 +1,6 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -149,11 +148,6 @@ class TextFileStorageTest {
 
     @Test
     void missingFileShouldThrow() {
-        assertThrows(NoSuchFileException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new TextFileStorage(dir.resolve("none.txt")).load();
-            }
-        });
+        assertThrows(NoSuchFileException.class, () -> new TextFileStorage(dir.resolve("none.txt")).load());
     }
 }

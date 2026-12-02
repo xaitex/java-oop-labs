@@ -1,7 +1,6 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -60,12 +59,7 @@ class BookFactoryTest {
     void shouldRejectUnknownType() {
         Map<String, String> fields = asText(allTypes().get(0));
         fields.put("type", "Magazine");
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                BookFactory.create(fields);
-            }
-        });
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> BookFactory.create(fields));
         assertTrue(e.getMessage().contains("Magazine"));
     }
 
@@ -73,59 +67,31 @@ class BookFactoryTest {
     void shouldRejectMissingOrUnknownField() {
         Map<String, String> missing = asText(allTypes().get(1));
         missing.remove("fileSizeMb");
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                BookFactory.create(missing);
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> BookFactory.create(missing));
         Map<String, String> extra = asText(allTypes().get(0));
         extra.put("color", "red");
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                BookFactory.create(extra);
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> BookFactory.create(extra));
     }
 
     @Test
     void shouldRejectBadNumbersAndEnums() {
         Map<String, String> badYear = asText(allTypes().get(0));
         badYear.put("year", "двадцять");
-        assertTrue(assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                BookFactory.create(badYear);
-            }
-        }).getMessage().contains("year"));
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> BookFactory.create(badYear))
+                .getMessage().contains("year"));
         Map<String, String> badGenre = asText(allTypes().get(0));
         badGenre.put("genre", "POETRY");
-        assertTrue(assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                BookFactory.create(badGenre);
-            }
-        }).getMessage().contains("FICTION"));
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> BookFactory.create(badGenre))
+                .getMessage().contains("FICTION"));
     }
 
     @Test
     void shouldApplyClassValidation() {
         Map<String, String> badGrade = asText(allTypes().get(4));
         badGrade.put("gradeLevel", "15");
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                BookFactory.create(badGrade);
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> BookFactory.create(badGrade));
         Map<String, String> emptyTitle = asText(allTypes().get(3));
         emptyTitle.put("title", " ");
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                BookFactory.create(emptyTitle);
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> BookFactory.create(emptyTitle));
     }
 }

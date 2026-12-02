@@ -1,7 +1,6 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -118,27 +117,13 @@ class JsonFileStorageTest {
         Path file = dir.resolve("input.json");
         Files.writeString(file, "{\n  \"name\": \"Б\",\n  \"books\" []\n}", StandardCharsets.UTF_8);
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                new Executable() {
-                    @Override
-                    public void execute() throws Throwable {
-                        new JsonFileStorage(file).load();
-                    }
-                });
+                () -> new JsonFileStorage(file).load());
         assertTrue(e.getMessage().contains("рядок 3"));
         Files.writeString(file, "[" + KOBZAR + "]", StandardCharsets.UTF_8);
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new JsonFileStorage(file).load();
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> new JsonFileStorage(file).load());
         Files.writeString(file, "{\"name\": \"Б\"}", StandardCharsets.UTF_8);
-        assertTrue(assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new JsonFileStorage(file).load();
-            }
-        }).getMessage().contains("books"));
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> new JsonFileStorage(file).load())
+                .getMessage().contains("books"));
     }
 
     @Test
@@ -151,23 +136,8 @@ class JsonFileStorageTest {
         assertEquals("xA\n", list.get(2));
         assertNull(((Map<?, ?>) map.get("b")).get("c"));
         assertEquals(Boolean.FALSE, map.get("d"));
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                JsonParser.parse("[1, 2");
-            }
-        });
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                JsonParser.parse("[1] x");
-            }
-        });
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                JsonParser.parse("[\"abc]");
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> JsonParser.parse("[1, 2"));
+        assertThrows(IllegalArgumentException.class, () -> JsonParser.parse("[1] x"));
+        assertThrows(IllegalArgumentException.class, () -> JsonParser.parse("[\"abc]"));
     }
 }

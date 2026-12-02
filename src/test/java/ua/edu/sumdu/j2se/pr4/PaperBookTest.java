@@ -1,7 +1,6 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -24,53 +23,23 @@ class PaperBookTest {
 
     @Test
     void shouldRejectInvalidOwnFields() {
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new PaperBook("A", "B", 2000, 10.0, 10, Genre.OTHER, null, 100);
-            }
-        });
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new PaperBook("A", "B", 2000, 10.0, 10, Genre.OTHER, CoverType.PAPERBACK, 0);
-            }
-        });
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new PaperBook("A", "B", 2000, 10.0, 10, Genre.OTHER, CoverType.PAPERBACK, 50000);
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> new PaperBook("A", "B", 2000, 10.0, 10,
+                Genre.OTHER, null, 100));
+        assertThrows(IllegalArgumentException.class, () -> new PaperBook("A", "B", 2000, 10.0, 10,
+                Genre.OTHER, CoverType.PAPERBACK, 0));
+        assertThrows(IllegalArgumentException.class, () -> new PaperBook("A", "B", 2000, 10.0, 10,
+                Genre.OTHER, CoverType.PAPERBACK, 50000));
         PaperBook book = create();
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                book.setWeightGrams(-5);
-            }
-        });
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                book.setCoverType(null);
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> book.setWeightGrams(-5));
+        assertThrows(IllegalArgumentException.class, () -> book.setCoverType(null));
     }
 
     @Test
     void shouldValidateBaseFieldsThroughSuperConstructor() {
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new PaperBook("A", "", 2000, 10.0, 10, Genre.OTHER, CoverType.PAPERBACK, 100);
-            }
-        });
-        assertThrows(IllegalArgumentException.class, new Executable() {
-            @Override
-            public void execute() throws Throwable {
-                new PaperBook("A", "B", 2000, -1.0, 10, Genre.OTHER, CoverType.PAPERBACK, 100);
-            }
-        });
+        assertThrows(IllegalArgumentException.class, () -> new PaperBook("A", "", 2000, 10.0, 10,
+                Genre.OTHER, CoverType.PAPERBACK, 100));
+        assertThrows(IllegalArgumentException.class, () -> new PaperBook("A", "B", 2000, -1.0, 10,
+                Genre.OTHER, CoverType.PAPERBACK, 100));
     }
 
     @Test
