@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Абстрактний базовий клас сутності "Книга" (Варіант 2) з валідацією вхідних даних.
@@ -15,8 +16,12 @@ import java.util.Objects;
  * Клас реалізує інтерфейс {@link Comparable}: природний порядок книг - за назвою
  * (див. {@link #compareTo(Book)}), тому список книг можна відсортувати методом
  * {@code Collections.sort(...)} або {@code List.sort(null)}.
+ * <p>
+ * Клас реалізує інтерфейс {@link Identifiable}: кожна книга під час створення автоматично
+ * отримує унікальний ідентифікатор {@link UUID} ({@code UUID.randomUUID()}), який не змінюється
+ * і зберігається у файлах даних, тому залишається тим самим між запусками програми.
  */
-public abstract class Book implements Comparable<Book> {
+public abstract class Book implements Comparable<Book>, Identifiable {
 
     /**
      * Правила порівняння рядків за українським алфавітом (і, ї, є, ґ стоять на своїх місцях,
@@ -30,6 +35,7 @@ public abstract class Book implements Comparable<Book> {
     private double price;
     private int pages;
     private Genre genre;
+    private UUID uuid = UUID.randomUUID();
 
     /**
      * Основний конструктор для створення об'єкта книги.
@@ -202,7 +208,7 @@ public abstract class Book implements Comparable<Book> {
     /**
      * Повертає всі атрибути об'єкта у вигляді впорядкованої пари «назва поля — значення»
      * для збереження у файл. Першим іде поле {@code type} з назвою фактичного класу,
-     * за яким під час зчитування визначається, об'єкт якого класу треба створити.
+     * за яким під час зчитування визначається, об'єкт якого класу треба створити, другим - {@code uuid}.
      * Похідні класи перевизначають метод і додають власні поля (поліморфізм).
      * Числа зберігаються як {@link Integer}/{@link Double}, перерахування — назвою константи.
      *
@@ -211,6 +217,7 @@ public abstract class Book implements Comparable<Book> {
     public Map<String, Object> toFieldMap() {
         Map<String, Object> fields = new LinkedHashMap<>();
         fields.put("type", getClass().getSimpleName());
+        fields.put("uuid", uuid.toString());
         fields.put("title", title);
         fields.put("author", author);
         fields.put("year", year);
@@ -229,17 +236,59 @@ public abstract class Book implements Comparable<Book> {
     public abstract String getType();
 
     /**
-     * Повертає текстове подання об'єкта. Назва типу береться з фактичного класу об'єкта,
-     * тому для похідних класів виводиться їхня власна назва.
+     * Повертає унікальний ідентифікатор книги (реалізація контракту {@link Identifiable}).
+     *
+     * @return UUID книги
+     */
+    @Override
+    public UUID getUuid() {
+        return uuid;
+    }
+
+    /**
+     * Відновлює UUID, збережений у файлі даних, щоб ідентифікатор книги не змінювався між запусками.
+     * Метод доступний лише в межах пакета (його викликає {@link BookFactory} під час зчитування файлу).
+     *
+     * @param uuid збережений UUID (не null)
+     * @throws IllegalArgumentException якщо uuid дорівнює null
+     */
+    void restoreUuid(UUID uuid) {
+        if (uuid == null) {
+            throw new IllegalArgumentException("UUID книги не може бути null!");
+        }
+        this.uuid = uuid;
+    }
+
+    /**
+     * Повертає коротке подання книги для списків: вид (клас), назва, автор і UUID,
+     * без решти атрибутів. Наприклад: {@code PaperBook: Кобзар (Тарас Шевченко) | UUID: ...}.
+     *
+     * @return короткий рядок з назвою та UUID
+     */
+    public String toShortString() {
+        return getClass().getSimpleName() + ": " + title + " (" + author + ") | UUID: " + uuid;
+    }
+
+    /**
+     * Повертає текстове подання об'єкта з усіма атрибутами та UUID. Назва типу береться з фактичного
+     * класу об'єкта, тому для похідних класів виводиться їхня власна назва.
      *
      * @return рядок з даними книги
      */
     @Override
     public String toString() {
-        return String.format("%s{title='%s', author='%s', year=%d, price=%.2f грн, pages=%d, genre=%s}",
-                getClass().getSimpleName(), title, author, year, price, pages, genre);
+        return String.format("%s{uuid=%s, title='%s', author='%s', year=%d, price=%.2f грн, pages=%d, genre=%s}",
+                getClass().getSimpleName(), uuid, title, author, year, price, pages, genre);
     }
 
+    /**
+     * Порівнює книги за змістом (клас і всі атрибути). UUID у порівнянні не враховується:
+     * він ідентифікує конкретний об'єкт, а дві книги з однаковими даними вважаються однією
+     * позицією фонду ({@link Library#addNewBook(Book, int)} лише збільшує кількість примірників).
+     *
+     * @param o об'єкт для порівняння
+     * @return {@code true}, якщо книги однакові за змістом
+     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

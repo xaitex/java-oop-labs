@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Бібліотека - клас-контейнер, що володіє колекцією книг (агрегація).
@@ -95,12 +96,13 @@ public class Library {
     /**
      * Додає книгу до фонду. Якщо така сама книга вже є (порівняння через {@code equals}),
      * збільшує кількість її примірників, інакше додає нову позицію в кінець списку.
+     * UUID у бібліотеці унікальні: іншу книгу з UUID, який уже використовується, додати не можна.
      *
      * @param bk книга (не null)
      * @param quantity кількість примірників, що додаються (більше 0)
      * @return кількість примірників цієї книги після додавання
-     * @throws IllegalArgumentException якщо книга null, кількість не додатна
-     *                                  або загальна кількість перевищить {@link #MAX_QUANTITY}
+     * @throws IllegalArgumentException якщо книга null, кількість не додатна, загальна кількість
+     *                                  перевищить {@link #MAX_QUANTITY} або UUID уже зайнятий іншою книгою
      */
     public int addNewBook(Book bk, int quantity) {
         if (bk == null) {
@@ -110,6 +112,10 @@ public class Library {
             throw new IllegalArgumentException("Кількість примірників має бути більшою за 0!");
         }
         LibraryItem existing = findItem(bk);
+        if (existing == null && findByUuid(bk.getUuid()) != null) {
+            throw new IllegalArgumentException("Книга з UUID " + bk.getUuid()
+                    + " вже є в бібліотеці (інша книга з таким самим ідентифікатором)!");
+        }
         int current = existing == null ? 0 : existing.getQuantity();
         if (quantity > MAX_QUANTITY - current) {
             throw new IllegalArgumentException("Кількість примірників однієї книги не може перевищувати "
@@ -136,6 +142,18 @@ public class Library {
             }
         }
         return null;
+    }
+
+    /**
+     * Шукає позицію фонду за UUID книги (через спільний контракт {@link Identifiable}).
+     * Фонд не змінюється.
+     *
+     * @param uuid шуканий ідентифікатор (не null)
+     * @return знайдена позиція або {@code null}, якщо книги з таким UUID немає
+     * @throws IllegalArgumentException якщо uuid дорівнює null
+     */
+    public LibraryItem findByUuid(UUID uuid) {
+        return Identifiable.findByUuid(items, uuid);
     }
 
     /**
