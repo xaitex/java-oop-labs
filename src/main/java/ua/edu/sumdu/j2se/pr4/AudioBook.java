@@ -4,12 +4,11 @@ import java.util.Objects;
 
 /**
  * Аудіокнига: похідний клас від {@link Book}.
- * Додає диктора (читця) та тривалість звучання.
- * Кількість сторінок, успадкована від {@link Book}, означає обсяг друкованого оригіналу.
+ * Додає диктора та тривалість аудіозапису у хвилинах.
  */
 public class AudioBook extends Book {
-    /** Максимально допустима тривалість (хв) — 100 годин. */
-    private static final int MAX_DURATION_MINUTES = 6000;
+    /** Максимально допустима тривалість аудіокниги (хв). */
+    private static final int MAX_DURATION_MINUTES = 10000;
 
     private String narrator;
     private int durationMinutes;
@@ -17,14 +16,14 @@ public class AudioBook extends Book {
     /**
      * Створює аудіокнигу з валідацією всіх параметрів.
      *
-     * @param title назва книги (не порожня)
-     * @param author автор книги (не порожній)
-     * @param year рік видання (від 1450 до 2026)
-     * @param price ціна книги (не від'ємна)
-     * @param pages кількість сторінок друкованого оригіналу (більше 0)
-     * @param genre жанр книги (не null)
-     * @param narrator диктор, що читає книгу (не порожній)
-     * @param durationMinutes тривалість у хвилинах (більше 0 і не більше 6000)
+     * @param title           назва книги (не порожня)
+     * @param author          автор книги (не порожній)
+     * @param year            рік видання (від 1450 до 2026)
+     * @param price           ціна книги (не від'ємна)
+     * @param pages           кількість сторінок оригіналу (більше 0)
+     * @param genre           жанр книги (не null)
+     * @param narrator        диктор озвучування (не порожній)
+     * @param durationMinutes тривалість у хвилинах (від 1 до 10000)
      * @throws IllegalArgumentException якщо будь-який параметр некоректний
      */
     public AudioBook(String title, String author, int year, double price, int pages, Genre genre,
@@ -35,37 +34,41 @@ public class AudioBook extends Book {
     }
 
     /**
-     * Повертає диктора.
+     * Повертає ім'я диктора.
      *
      * @return ім'я диктора
      */
-    public String getNarrator() { return narrator; }
+    public String getNarrator() {
+        return narrator;
+    }
 
     /**
-     * Встановлює диктора.
+     * Встановлює ім'я диктора.
      *
      * @param narrator ім'я диктора (не null і не порожнє)
-     * @throws IllegalArgumentException якщо значення порожнє або null
+     * @throws IllegalArgumentException якщо рядок порожній або null
      */
     public void setNarrator(String narrator) {
         if (narrator == null || narrator.trim().isEmpty()) {
-            throw new IllegalArgumentException("Диктор не може бути порожнім!");
+            throw new IllegalArgumentException("Ім'я диктора не може бути порожнім!");
         }
         this.narrator = narrator.trim();
     }
 
     /**
-     * Повертає тривалість звучання.
+     * Повертає тривалість аудіокниги у хвилинах.
      *
      * @return тривалість у хвилинах
      */
-    public int getDurationMinutes() { return durationMinutes; }
+    public int getDurationMinutes() {
+        return durationMinutes;
+    }
 
     /**
-     * Встановлює тривалість звучання.
+     * Встановлює тривалість аудіокниги у хвилинах.
      *
-     * @param durationMinutes тривалість у хвилинах (більше 0 і не більше 6000)
-     * @throws IllegalArgumentException якщо тривалість поза допустимим діапазоном
+     * @param durationMinutes тривалість (від 1 до 10000 хв)
+     * @throws IllegalArgumentException якщо значення поза допустимим діапазоном
      */
     public void setDurationMinutes(int durationMinutes) {
         if (durationMinutes <= 0 || durationMinutes > MAX_DURATION_MINUTES) {
@@ -76,12 +79,17 @@ public class AudioBook extends Book {
     }
 
     /**
-     * Повертає тривалість у зручному для читання вигляді, наприклад {@code "8 год 05 хв"}.
+     * Повертає відформатовану тривалість у вигляді "X год Y хв".
      *
-     * @return відформатована тривалість
+     * @return рядок із тривалістю
      */
     public String getFormattedDuration() {
-        return String.format("%d год %02d хв", durationMinutes / 60, durationMinutes % 60);
+        int hours = durationMinutes / 60;
+        int minutes = durationMinutes % 60;
+        if (hours == 0) {
+            return minutes + " хв";
+        }
+        return hours + " год " + minutes + " хв";
     }
 
     /**
@@ -110,7 +118,8 @@ public class AudioBook extends Book {
     public boolean equals(Object o) {
         if (!super.equals(o)) return false;
         AudioBook other = (AudioBook) o;
-        return durationMinutes == other.durationMinutes && Objects.equals(narrator, other.narrator);
+        return durationMinutes == other.durationMinutes
+                && Objects.equals(narrator, other.narrator);
     }
 
     @Override
