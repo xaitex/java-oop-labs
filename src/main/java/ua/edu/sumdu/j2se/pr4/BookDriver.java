@@ -1,17 +1,26 @@
 package ua.edu.sumdu.j2se.pr4;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Scanner;
 
 /**
  * Драйвер-клас із консольним меню для роботи зі спільним списком книг.
- * У одному списку {@code ArrayList<Book>} зберігаються об'єкти базового класу {@link Book}
- * та похідних класів {@link EBook} і {@link PaperBook}.
- * Забезпечує безпечне зчитування з клавіатури та обробку винятків.
+ * Ієрархія: {@link Book} -> {@link EBook}, {@link PaperBook}, {@link AudioBook};
+ * {@link PaperBook} -> {@link Textbook}.
+ * Об'єкти всіх типів зберігаються в одному списку {@code ArrayList<Book>},
+ * який на початку роботи програми порожній.
  */
 public class BookDriver {
+
+    /**
+     * Дані, спільні для всіх видів книг (поля базового класу {@link Book}).
+     */
+    private record BookData(String title, String author, int year, double price, int pages, Genre genre) {
+    }
 
     /**
      * Точка входу в програму.
@@ -24,46 +33,29 @@ public class BookDriver {
         printHeader();
 
         List<Book> books = new ArrayList<>();
-        books.add(new Book("Кобзар", "Тарас Шевченко", 2020, 350.00, 720, Genre.FICTION));
-        books.add(new EBook("Clean Code", "Robert Martin", 2019, 450.00, 464, Genre.TECHNOLOGY,
-                FileFormat.PDF, 12.5));
-        books.add(new PaperBook("Тигролови", "Іван Багряний", 2021, 280.50, 304, Genre.FICTION,
-                CoverType.HARDCOVER, 520));
 
         boolean running = true;
         while (running) {
-            System.out.println("\n=== КОНСОЛЬНЕ МЕНЮ ===");
-            System.out.println("1. Створити книгу (Book)");
-            System.out.println("2. Створити електронну книгу (EBook)");
-            System.out.println("3. Створити паперову книгу (PaperBook)");
-            System.out.println("4. Вивести інформацію про всі об'єкти");
-            System.out.println("5. Продемонструвати поліморфізм");
-            System.out.println("6. Завершити роботу");
+            System.out.println("\n=== ГОЛОВНЕ МЕНЮ ===");
+            System.out.println("1. Створити новий об'єкт");
+            System.out.println("2. Вивести інформацію про всі об'єкти");
+            System.out.println("3. Завершити роботу програми");
             System.out.print("Ваш вибір: ");
             String choice = scanner.nextLine().trim();
 
             switch (choice) {
                 case "1":
-                    createBookInteractive(scanner, books);
+                    createObjectMenu(scanner, books);
                     break;
                 case "2":
-                    createEBookInteractive(scanner, books);
-                    break;
-                case "3":
-                    createPaperBookInteractive(scanner, books);
-                    break;
-                case "4":
                     printAllBooks(books);
                     break;
-                case "5":
-                    demonstratePolymorphism(books);
-                    break;
-                case "6":
+                case "3":
                     System.out.println("Завершення роботи програми...");
                     running = false;
                     break;
                 default:
-                    System.out.println("Помилка: невідомий пункт меню! Введіть число від 1 до 6.");
+                    System.out.println("Помилка: невідомий пункт меню! Введіть число від 1 до 3.");
             }
         }
         scanner.close();
@@ -74,143 +66,172 @@ public class BookDriver {
      */
     private static void printHeader() {
         System.out.println("==============================================");
-        System.out.println(" Практична робота №7 (Варіант 2)");
-        System.out.println(" Наслідування, поліморфізм, колекції ArrayList");
-        System.out.println(" Предметна область: Book -> EBook, PaperBook");
+        System.out.println(" Практична робота №8 (Варіант 2)");
+        System.out.println(" Розширення ієрархії класів, поліморфізм");
+        System.out.println(" Book -> EBook, PaperBook, AudioBook");
+        System.out.println(" PaperBook -> Textbook");
         System.out.println(" Виконав: Бруяка Віталій, група ІН-42");
         System.out.println("==============================================");
     }
 
     /**
-     * Інтерактивно створює книгу базового класу й додає її до списку.
+     * Підменю створення об'єкта: користувач обирає тип книги або повертається
+     * до головного меню без створення об'єкта.
      *
      * @param scanner джерело введення
-     * @param books список, до якого додається книга
+     * @param books список, до якого додається створений об'єкт
      */
-    private static void createBookInteractive(Scanner scanner, List<Book> books) {
-        System.out.println("\n--- Додавання нової книги ---");
-        try {
-            String title = readNonEmptyString(scanner, "Введіть назву книги: ");
-            String author = readNonEmptyString(scanner, "Введіть автора книги: ");
-            int year = readInt(scanner, "Введіть рік видання (1450-2026): ");
-            double price = readDouble(scanner, "Введіть ціну книги (через крапку): ");
-            int pages = readInt(scanner, "Введіть кількість сторінок: ");
-            Genre genre = readGenre(scanner);
-            Book book = new Book(title, author, year, price, pages, genre);
-            books.add(book);
-            System.out.println("Успішно додано: " + book);
-        } catch (IllegalArgumentException e) {
-            printCreationError(e);
+    private static void createObjectMenu(Scanner scanner, List<Book> books) {
+        while (true) {
+            System.out.println("\n--- Створення нового об'єкта ---");
+            System.out.println("1. Книга (Book)");
+            System.out.println("2. Електронна книга (EBook)");
+            System.out.println("3. Паперова книга (PaperBook)");
+            System.out.println("4. Аудіокнига (AudioBook)");
+            System.out.println("5. Підручник (Textbook)");
+            System.out.println("0. Повернутися до головного меню");
+            System.out.print("Оберіть тип об'єкта: ");
+            String choice = scanner.nextLine().trim();
+
+            if (choice.equals("0")) {
+                System.out.println("Повернення до головного меню без створення об'єкта.");
+                return;
+            }
+            if (!choice.matches("[1-5]")) {
+                System.out.println("Помилка: невідомий тип! Введіть число від 0 до 5.");
+                continue;
+            }
+            try {
+                Book book = switch (choice) {
+                    case "1" -> createBook(scanner);
+                    case "2" -> createEBook(scanner);
+                    case "3" -> createPaperBook(scanner);
+                    case "4" -> createAudioBook(scanner);
+                    default -> createTextbook(scanner);
+                };
+                books.add(book);
+                System.out.println("Успішно додано: " + book);
+            } catch (IllegalArgumentException e) {
+                System.out.println("Помилка валідації даних: " + e.getMessage());
+                System.out.println("Об'єкт не створено. Спробуйте ще раз через меню.");
+            }
+            return;
         }
     }
 
     /**
-     * Інтерактивно створює електронну книгу й додає її до списку.
+     * Зчитує поля, спільні для всіх видів книг.
      *
      * @param scanner джерело введення
-     * @param books список, до якого додається книга
+     * @return введені дані базового класу
      */
-    private static void createEBookInteractive(Scanner scanner, List<Book> books) {
+    private static BookData readBookData(Scanner scanner) {
+        String title = readNonEmptyString(scanner, "Введіть назву книги: ");
+        String author = readNonEmptyString(scanner, "Введіть автора книги: ");
+        int year = readInt(scanner, "Введіть рік видання (1450-2026): ");
+        double price = readDouble(scanner, "Введіть ціну книги (через крапку): ");
+        int pages = readInt(scanner, "Введіть кількість сторінок: ");
+        Genre genre = readGenre(scanner);
+        return new BookData(title, author, year, price, pages, genre);
+    }
+
+    /**
+     * Інтерактивно створює книгу базового класу.
+     *
+     * @param scanner джерело введення
+     * @return створена книга
+     * @throws IllegalArgumentException якщо дані не пройшли валідацію
+     */
+    private static Book createBook(Scanner scanner) {
+        System.out.println("\n--- Додавання книги ---");
+        BookData d = readBookData(scanner);
+        return new Book(d.title(), d.author(), d.year(), d.price(), d.pages(), d.genre());
+    }
+
+    /**
+     * Інтерактивно створює електронну книгу.
+     *
+     * @param scanner джерело введення
+     * @return створена електронна книга
+     * @throws IllegalArgumentException якщо дані не пройшли валідацію
+     */
+    private static Book createEBook(Scanner scanner) {
         System.out.println("\n--- Додавання електронної книги ---");
-        try {
-            String title = readNonEmptyString(scanner, "Введіть назву книги: ");
-            String author = readNonEmptyString(scanner, "Введіть автора книги: ");
-            int year = readInt(scanner, "Введіть рік видання (1450-2026): ");
-            double price = readDouble(scanner, "Введіть ціну книги (через крапку): ");
-            int pages = readInt(scanner, "Введіть кількість сторінок: ");
-            Genre genre = readGenre(scanner);
-            FileFormat format = readFileFormat(scanner);
-            double size = readDouble(scanner, "Введіть розмір файлу в МБ (через крапку): ");
-            EBook book = new EBook(title, author, year, price, pages, genre, format, size);
-            books.add(book);
-            System.out.println("Успішно додано: " + book);
-        } catch (IllegalArgumentException e) {
-            printCreationError(e);
-        }
+        BookData d = readBookData(scanner);
+        FileFormat format = readFileFormat(scanner);
+        double size = readDouble(scanner, "Введіть розмір файлу в МБ (через крапку): ");
+        return new EBook(d.title(), d.author(), d.year(), d.price(), d.pages(), d.genre(), format, size);
     }
 
     /**
-     * Інтерактивно створює паперову книгу й додає її до списку.
+     * Інтерактивно створює паперову книгу.
      *
      * @param scanner джерело введення
-     * @param books список, до якого додається книга
+     * @return створена паперова книга
+     * @throws IllegalArgumentException якщо дані не пройшли валідацію
      */
-    private static void createPaperBookInteractive(Scanner scanner, List<Book> books) {
+    private static Book createPaperBook(Scanner scanner) {
         System.out.println("\n--- Додавання паперової книги ---");
-        try {
-            String title = readNonEmptyString(scanner, "Введіть назву книги: ");
-            String author = readNonEmptyString(scanner, "Введіть автора книги: ");
-            int year = readInt(scanner, "Введіть рік видання (1450-2026): ");
-            double price = readDouble(scanner, "Введіть ціну книги (через крапку): ");
-            int pages = readInt(scanner, "Введіть кількість сторінок: ");
-            Genre genre = readGenre(scanner);
-            CoverType cover = readCoverType(scanner);
-            int weight = readInt(scanner, "Введіть вагу книги в грамах: ");
-            PaperBook book = new PaperBook(title, author, year, price, pages, genre, cover, weight);
-            books.add(book);
-            System.out.println("Успішно додано: " + book);
-        } catch (IllegalArgumentException e) {
-            printCreationError(e);
-        }
+        BookData d = readBookData(scanner);
+        CoverType cover = readCoverType(scanner);
+        int weight = readInt(scanner, "Введіть вагу книги в грамах: ");
+        return new PaperBook(d.title(), d.author(), d.year(), d.price(), d.pages(), d.genre(), cover, weight);
     }
 
     /**
-     * Виводить повідомлення про помилку валідації під час створення об'єкта.
+     * Інтерактивно створює аудіокнигу.
      *
-     * @param e виняток, що виник під час створення
+     * @param scanner джерело введення
+     * @return створена аудіокнига
+     * @throws IllegalArgumentException якщо дані не пройшли валідацію
      */
-    private static void printCreationError(IllegalArgumentException e) {
-        System.out.println("Помилка валідації даних: " + e.getMessage());
-        System.out.println("Об'єкт не створено. Спробуйте ще раз через меню.");
+    private static Book createAudioBook(Scanner scanner) {
+        System.out.println("\n--- Додавання аудіокниги ---");
+        BookData d = readBookData(scanner);
+        String narrator = readNonEmptyString(scanner, "Введіть диктора: ");
+        int duration = readInt(scanner, "Введіть тривалість у хвилинах (1-6000): ");
+        return new AudioBook(d.title(), d.author(), d.year(), d.price(), d.pages(), d.genre(),
+                narrator, duration);
+    }
+
+    /**
+     * Інтерактивно створює підручник.
+     *
+     * @param scanner джерело введення
+     * @return створений підручник
+     * @throws IllegalArgumentException якщо дані не пройшли валідацію
+     */
+    private static Book createTextbook(Scanner scanner) {
+        System.out.println("\n--- Додавання підручника ---");
+        BookData d = readBookData(scanner);
+        CoverType cover = readCoverType(scanner);
+        int weight = readInt(scanner, "Введіть вагу книги в грамах: ");
+        String subject = readNonEmptyString(scanner, "Введіть навчальний предмет: ");
+        int grade = readInt(scanner, "Введіть клас (1-12): ");
+        return new Textbook(d.title(), d.author(), d.year(), d.price(), d.pages(), d.genre(),
+                cover, weight, subject, grade);
     }
 
     /**
      * Виводить усі об'єкти списку через посилання на базовий тип {@link Book}.
-     * Для кожного об'єкта автоматично викликається перевизначений метод {@code toString()}.
+     * Для кожного об'єкта викликаються перевизначені методи {@code getType()} і {@code toString()}
+     * фактичного класу (поліморфізм). Наприкінці виводиться кількість об'єктів кожного типу.
      *
      * @param books список книг для виведення
      */
     private static void printAllBooks(List<Book> books) {
-        System.out.println("\n=== Список книг (" + books.size() + ") ===");
+        System.out.println("\n=== Список об'єктів (" + books.size() + ") ===");
         if (books.isEmpty()) {
             System.out.println("Список порожній.");
             return;
         }
+        Map<String, Integer> countByType = new LinkedHashMap<>();
         for (int i = 0; i < books.size(); i++) {
             Book book = books.get(i);
-            System.out.println((i + 1) + ". " + book);
+            System.out.println((i + 1) + ". [" + book.getType() + "] " + book);
+            countByType.merge(book.getType(), 1, Integer::sum);
         }
-    }
-
-    /**
-     * Демонструє поліморфізм: усі об'єкти зберігаються в одному списку {@code List<Book>},
-     * а виклики {@code getType()} і {@code toString()} через посилання на базовий тип
-     * виконують версії методів фактичного класу об'єкта (Book, EBook або PaperBook).
-     *
-     * @param books список книг різних типів
-     */
-    private static void demonstratePolymorphism(List<Book> books) {
-        System.out.println("\n--- Демонстрація поліморфізму ---");
-        if (books.isEmpty()) {
-            System.out.println("Список порожній.");
-            return;
-        }
-        int bookCount = 0;
-        int ebookCount = 0;
-        int paperCount = 0;
-        for (Book book : books) {
-            System.out.println("[" + book.getType() + "] " + book.getTitle());
-            System.out.println("    " + book);
-            if (book instanceof EBook) {
-                ebookCount++;
-            } else if (book instanceof PaperBook) {
-                paperCount++;
-            } else {
-                bookCount++;
-            }
-        }
-        System.out.println("Book: " + bookCount + ", EBook: " + ebookCount
-                + ", PaperBook: " + paperCount);
+        System.out.println("Кількість за типами: " + countByType);
     }
 
     /**
